@@ -1,4 +1,4 @@
-const CACHE_NAME = "quotaburn-v3";
+const CACHE_NAME = "quotaburn-v4";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {

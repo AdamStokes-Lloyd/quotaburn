@@ -1478,7 +1478,7 @@
 
       function createDefaultState() {
         return {
-          version: 3,
+          version: 4,
           theme: "dark",
           fxUsdToGbp: 0.784,
           includeVatOnExVat: true,
@@ -1496,8 +1496,10 @@
               vatIncluded: true,
               pauseShortWhenWeeklyFull: true,
               pools: [
-                { id: "p-gem-5h", label: "5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5) },
-                { id: "p-gem-7d", label: "7-Day Weekly Cap (Antigravity)", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) }
+                { id: "p-gem-5h", label: "Gemini — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: "p-gem-7d" },
+                { id: "p-gem-7d", label: "Gemini — 7-Day Weekly Cap", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) },
+                { id: "p-ag-5h", label: "Antigravity — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: "p-ag-7d" },
+                { id: "p-ag-7d", label: "Antigravity — 7-Day Weekly Cap", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) }
               ],
               bankedResets: []
             },
@@ -1579,7 +1581,7 @@
           if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.subscriptions)) {
             return createDefaultState();
           }
-          return Object.assign(createDefaultState(), parsed, {
+          const merged = Object.assign(createDefaultState(), parsed, {
             subscriptions: parsed.subscriptions.map((s) => ({
               ...s,
               pools: Array.isArray(s.pools) ? s.pools : [],
@@ -1588,6 +1590,39 @@
             customPrompts: Array.isArray(parsed.customPrompts) ? parsed.customPrompts : [],
             historyLog: Array.isArray(parsed.historyLog) ? parsed.historyLog : []
           });
+          if ((Number(parsed.version) || 0) < 4) {
+            const gemSub = merged.subscriptions.find((s) => s.id === "sub-gemini");
+            if (gemSub && !gemSub.pools.some((p) => p.id === "p-ag-5h" || p.id === "p-ag-7d")) {
+              const old5h = gemSub.pools.find((p) => p.id === "p-gem-5h");
+              const old7d = gemSub.pools.find((p) => p.id === "p-gem-7d");
+              const extras = gemSub.pools.filter((p) => p.id !== "p-gem-5h" && p.id !== "p-gem-7d");
+              const old7dWasAg = Boolean(old7d && /antigravity/i.test(old7d.label || ""));
+              const gem5h = old5h
+                ? { ...old5h, label: old5h.label === "5-Hour Rolling Window" ? "Gemini — 5-Hour Rolling Window" : old5h.label, weeklyPoolId: "p-gem-7d" }
+                : { id: "p-gem-5h", label: "Gemini — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: "p-gem-7d" };
+              const gem7d = {
+                id: "p-gem-7d",
+                label: "Gemini — 7-Day Weekly Cap",
+                durationHours: 168,
+                mode: "fixed_schedule",
+                usedPct: old7d && !old7dWasAg ? old7d.usedPct : 0,
+                nextReset: old7d && !old7dWasAg ? old7d.nextReset : isoPlusHours(72)
+              };
+              const ag5h = { id: "p-ag-5h", label: "Antigravity — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: "p-ag-7d" };
+              const ag7d = {
+                id: "p-ag-7d",
+                label: "Antigravity — 7-Day Weekly Cap",
+                durationHours: 168,
+                mode: "fixed_schedule",
+                usedPct: old7d && old7dWasAg ? old7d.usedPct : 0,
+                nextReset: old7d && old7dWasAg ? old7d.nextReset : isoPlusHours(72)
+              };
+              gemSub.pools = [gem5h, gem7d, ag5h, ag7d, ...extras];
+            }
+            merged.version = 4;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
+          }
+          return merged;
         } catch (err) {
           console.warn("QuotaBurn storage reset:", err);
           return createDefaultState();
@@ -1760,7 +1795,11 @@
         return left > 0 && left <= 48 * 3600000;
       }
 
-      function weeklyPoolOf(sub) {
+      function weeklyPoolOf(sub, pool) {
+        if (pool && pool.weeklyPoolId) {
+          const linked = sub.pools.find((p) => p.id === pool.weeklyPoolId);
+          if (linked) return linked;
+        }
         return sub.pools.find((p) => p.durationHours >= 120) || null;
       }
 
@@ -1774,7 +1813,7 @@
         const remPct = 100 - usedPct;
         const burnRate = hoursLeft > 0.01 ? remPct / hoursLeft : 0;
 
-        const wPool = weeklyPoolOf(sub);
+        const wPool = weeklyPoolOf(sub, pool);
         const isPaused = Boolean(sub.pauseShortWhenWeeklyFull && wPool && wPool.id !== pool.id && pool.durationHours < 24 && wPool.usedPct >= 100);
 
         let badgeClass = "badge-onpace";
@@ -2580,6 +2619,17 @@
         document.getElementById("pmBilling").value = p.billing;
         document.getElementById("pmVatIncl").checked = p.vatIncluded;
         document.getElementById("pmPauseShort").checked = p.pauseShort;
+        if (!document.getElementById("pmId").value && p.name === "Google Gemini") {
+          const gem7dId = uid("p");
+          const ag7dId = uid("p");
+          tempModalPools = [
+            { id: uid("p"), label: "Gemini — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: gem7dId },
+            { id: gem7dId, label: "Gemini — 7-Day Weekly Cap", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) },
+            { id: uid("p"), label: "Antigravity — 5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5), weeklyPoolId: ag7dId },
+            { id: ag7dId, label: "Antigravity — 7-Day Weekly Cap", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) }
+          ];
+          renderModalPools();
+        }
         updateEffectivePreview();
       });
       ["pmPrice", "pmBilling", "pmCurrency", "pmVatIncl"].forEach((id) => {
