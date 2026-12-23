@@ -1,0 +1,16 @@
+{
+  "name": "QuotaBurn — AI Quota Tracker",
+  "short_name": "QuotaBurn",
+  "start_url": "./?view=widget",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#0b101b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,2960 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b101b" />
+  <title>QuotaBurn — AI Subscription, Quota Reset &amp; Banked Reset Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b101b'/%3E%3Cpath d='M32 10c2 9 10 13 13 21a15 15 0 1 1-26 0c3-8 11-12 13-21Z' fill='%234f8cff'/%3E%3Cpath d='M32 50a7 7 0 0 0 7-7c0-4-4-7-7-11-3 4-7 7-7 11a7 7 0 0 0 7 7Z' fill='%23f8fafc'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    /* =====================================================================
+       QUOTABURN DESIGN TOKENS & THEME SYSTEM
+       Zero external dependencies — modern dark studio UI + light theme
+       ===================================================================== */
+    :root {
+      --bg-base: #080c14;
+      --bg-surface: #0f1623;
+      --bg-elevated: #151f30;
+      --bg-input: #0a101b;
+      --bg-glass: rgba(15, 22, 35, 0.88);
+      --border-subtle: #1f2d45;
+      --border-strong: #324666;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #4f8cff;
+      --accent-hover: #3b7bff;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.15);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+
+      --radius-xs: 7px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.34);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-base: #edf2f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.9);
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.1);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --purple: #9333ea;
+      --purple-soft: rgba(147, 51, 234, 0.11);
+      --info: #0284c7;
+      --info-soft: rgba(2, 132, 199, 0.1);
+
+      --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--text-muted); }
+    .sec { color: var(--text-secondary); }
+    .small { font-size: 0.78rem; }
+    .tiny { font-size: 0.72rem; }
+    .flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .grow { flex: 1; }
+    .mt-1 { margin-top: 6px; }
+    .mt-2 { margin-top: 12px; }
+    .mt-3 { margin-top: 16px; }
+    .mb-1 { margin-bottom: 6px; }
+    .mb-2 { margin-bottom: 12px; }
+
+    /* Container */
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 12px 84px;
+    }
+    @media (min-width: 680px) {
+      .app-shell { padding: 18px 22px 56px; }
+    }
+
+    body.widget-mode .app-shell {
+      max-width: 480px;
+      padding: 10px 10px 28px;
+    }
+    body.widget-mode .hide-in-widget { display: none !important; }
+
+    /* Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      margin: -12px -12px 14px;
+    }
+    @media (min-width: 680px) {
+      .topbar { padding: 12px 22px; margin: -18px -22px 18px; }
+    }
+    .topbar-inner {
+      max-width: 1276px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #4f8cff, #a855f7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+    .brand-sub { font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-purple {
+      background: var(--purple-soft);
+      border-color: rgba(168, 85, 247, 0.42);
+      color: var(--purple);
+    }
+    .btn-purple:hover { background: rgba(168, 85, 247, 0.24); border-color: var(--purple); }
+
+    .btn-warning {
+      background: var(--warning-soft);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: var(--warning);
+    }
+    .btn-warning:hover { background: rgba(245, 158, 11, 0.24); border-color: var(--warning); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.24); border-color: var(--danger); }
+
+    .btn-sm { padding: 6px 10px; min-height: 36px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; min-height: 32px; font-size: 0.74rem; border-radius: 7px; }
+    .btn-icon { padding: 7px; min-width: 38px; min-height: 38px; }
+    @media (max-width: 639px) {
+      .btn-sm, .btn-xs { min-height: 38px; }
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      flex: 1 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .tab-btn svg { width: 15px; height: 15px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Banners */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: var(--info-soft);
+    }
+    .banner-danger {
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+    .banner-warning {
+      background: var(--warning-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .banner-msg { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; }
+    .banner-msg svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-card.alert {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: linear-gradient(180deg, var(--danger-soft), var(--bg-surface) 75%);
+    }
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .kpi-val {
+      font-size: 1.42rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Filter / Sort Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Inputs */
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      min-height: 40px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { resize: vertical; min-height: 92px; line-height: 1.45; }
+    .select-inline { width: auto; min-height: 36px; padding: 6px 10px; }
+
+    /* Subscription Cards */
+    .subs-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 960px) {
+      .subs-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .sub-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--card-accent, var(--accent));
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sub-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sub-title-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .sub-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--card-accent, var(--accent));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sub-name { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: -0.015em; }
+    .sub-tier { font-size: 0.78rem; color: var(--text-secondary); }
+    .sub-cost-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .badge-urgent { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.4); }
+    .badge-behind { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-onpace { background: var(--success-soft); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-heavy { background: var(--info-soft); color: var(--info); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-exhausted { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.5); }
+    .badge-paused { background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(168, 85, 247, 0.4); }
+    .badge-banked { background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(168, 85, 247, 0.4); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.45); }
+
+    /* Pool Box */
+    .pool-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pool-box.is-paused {
+      border-color: rgba(168, 85, 247, 0.45);
+      opacity: 0.88;
+    }
+    .pool-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pool-label { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); }
+    .pool-countdown { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); }
+
+    .bar-track {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+    .bar-pace {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--text-primary);
+      opacity: 0.85;
+      z-index: 2;
+    }
+
+    .pool-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .pool-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .slider {
+      flex: 1;
+      min-width: 100px;
+      accent-color: var(--card-accent, var(--accent));
+      cursor: pointer;
+    }
+    .pct-num {
+      width: 58px;
+      text-align: center;
+      padding: 4px 5px;
+      min-height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* Banked Resets Strip */
+    .banked-strip {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .banked-strip.expiring {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(90deg, var(--warning-soft), var(--bg-input) 60%);
+    }
+    .advisor-line {
+      font-size: 0.76rem;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border-left: 3px solid var(--purple);
+      color: var(--text-secondary);
+    }
+    .advisor-line.urgent { border-left-color: var(--danger); color: var(--text-primary); }
+    .advisor-line.good { border-left-color: var(--success); color: var(--text-primary); }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* Compact Widget Card */
+    .widget-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--card-accent, var(--accent));
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Panel Card */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel h2 { margin: 0 0 4px 0; font-size: 1.04rem; font-weight: 700; }
+    .panel p.sub { margin: 0 0 12px 0; font-size: 0.82rem; color: var(--text-secondary); }
+
+    /* Prompt Vault */
+    .prompts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 820px) {
+      .prompts-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .prompt-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .prompt-card h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+    .prompt-snippet {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      max-height: 76px;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+    th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Form Grid */
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 11px; }
+    @media (min-width: 600px) {
+      .form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.77rem; font-weight: 600; color: var(--text-secondary); }
+    .field-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .field-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .field-hint { font-size: 0.72rem; color: var(--text-muted); }
+
+    .pool-editor-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .radio-card:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .radio-card input { margin-top: 3px; accent-color: var(--accent); }
+
+    .code-inline {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--accent);
+    }
+
+    .steps-list { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 0.84rem; }
+    .steps-list li { margin-bottom: 6px; }
+    .steps-list strong { color: var(--text-primary); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal.modal-sm { max-width: 480px; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-head h3 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .bank-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      margin-bottom: 8px;
+    }
+    .bank-card-row.selected {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    /* Toasts */
+    .toast-wrap {
+      position: fixed;
+      bottom: 18px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 250;
+      max-width: calc(100vw - 28px);
+    }
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.83rem;
+      font-weight: 600;
+      animation: fadeIn 0.14s ease;
+    }
+    .toast.warn { border-color: var(--warning); }
+    .toast.danger { border-color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 18px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ================= STICKY HEADER ================= -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2c.5 3.5 3.5 5 5 8a6 6 0 1 1-10 0c1.5-3 4.5-4.5 5-8Z"/>
+              <path d="M12 18a2.5 2.5 0 0 0 2.5-2.5c0-1.5-1.5-2.5-2.5-4-1 1.5-2.5 2.5-2.5 4A2.5 2.5 0 0 0 12 18Z"/>
+            </svg>
+          </div>
+          <div>
+            <h1>QuotaBurn</h1>
+            <div class="brand-sub hide-in-widget">AI Subscription, Quota Reset &amp; Banked Reset Tracker</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-warning btn-sm hide-in-widget" id="btnBulkGlobalReset" title="Apply a provider-side global reset to one or more plans">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            Global Reset
+          </button>
+          <button class="btn btn-primary btn-sm hide-in-widget" id="btnAddPlanHeader">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Plan
+          </button>
+          <button class="btn btn-sm" id="btnWidgetToggle" title="Toggle compact glanceable Widget View">Widget View</button>
+          <button class="btn btn-icon btn-sm hide-in-widget" id="btnThemeToggle" title="Toggle Dark / Light theme" aria-label="Toggle theme">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- EXPIRING BANKED RESET GLOBAL ALERT BANNER -->
+    <div id="expiryAlertBanner" class="banner banner-danger" style="display:none;">
+      <div class="banner-msg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="expiryAlertText"></span>
+      </div>
+      <button class="btn btn-sm" id="btnFilterExpiringFromBanner">View Expiring</button>
+    </div>
+
+    <!-- WIDGET MODE BAR -->
+    <div id="widgetBanner" class="banner hide-in-full" style="display:none; padding:8px 12px;">
+      <div class="banner-msg"><span class="small"><strong>Widget View</strong> — live compact stack</span></div>
+      <div class="flex" style="gap:6px;">
+        <button class="btn btn-xs" id="btnCopyWidgetLinkTop">Copy Link</button>
+        <button class="btn btn-xs btn-primary" id="btnExitWidgetTop">Back to Full App</button>
+      </div>
+    </div>
+
+    <!-- ================= NAVIGATION TABS ================= -->
+    <nav class="tabs hide-in-widget" role="tablist" aria-label="Main sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="widget">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Widget View
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="vault">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        Prompt Vault
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Value &amp; Reset Log
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Install / Backup
+      </button>
+    </nav>
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="kpi-grid hide-in-widget">
+        <div class="kpi-card">
+          <div class="kpi-label">Effective Monthly Cost</div>
+          <div class="kpi-val mono" id="kpiMonthlyCost">£0.00</div>
+          <div class="kpi-sub" id="kpiMonthlySub">incl. VAT toggle</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Plans</div>
+          <div class="kpi-val mono" id="kpiActivePlans">0</div>
+          <div class="kpi-sub" id="kpiPoolCount">0 quota pools</div>
+        </div>
+        <div class="kpi-card" id="kpiResetSoonCard">
+          <div class="kpi-label">Resetting &lt;24h</div>
+          <div class="kpi-val mono" id="kpiResetSoon">0</div>
+          <div class="kpi-sub" id="kpiNextResetName">--</div>
+        </div>
+        <div class="kpi-card" id="kpiBankedCard">
+          <div class="kpi-label">Active Banked Resets</div>
+          <div class="kpi-val mono" id="kpiBankedCount">0</div>
+          <div class="kpi-sub" id="kpiBankedSub">0 expiring soon</div>
+        </div>
+      </div>
+
+      <div class="toolbar hide-in-widget">
+        <div class="pill-group" id="dashFilters">
+          <button class="pill active" data-filter="all">All</button>
+          <button class="pill" data-filter="banked">Has Banked</button>
+          <button class="pill" data-filter="expiring">Expiring Soon</button>
+          <button class="pill" data-filter="urgent">Urgent Burn</button>
+        </div>
+        <div class="flex">
+          <label for="dashSort" class="small muted">Sort:</label>
+          <select id="dashSort" class="select select-inline">
+            <option value="urgency">Urgency</option>
+            <option value="soonest">Soonest Reset</option>
+            <option value="price">Price (High–Low)</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btnAddPlanDash">+ Add Plan</button>
+        </div>
+      </div>
+
+      <div class="subs-grid" id="subsGrid"></div>
+    </section>
+
+    <!-- ================= TAB 2: WIDGET VIEW ================= -->
+    <section id="tab-widget" class="tab-panel">
+      <div class="flex-between mb-2">
+        <div>
+          <h2 style="margin:0; font-size:1.05rem;">Compact Widget View</h2>
+          <div class="small muted">Bookmark <span class="code-inline">?view=widget</span> for a slim split-screen or phone mini-window.</div>
+        </div>
+        <div class="flex">
+          <button class="btn btn-sm" id="btnCopyWidgetUrl">Copy ?view=widget Link</button>
+          <button class="btn btn-primary btn-sm" id="btnBackToFull">Back to Full App</button>
+        </div>
+      </div>
+      <div style="max-width:460px; display:flex; flex-direction:column; gap:10px;" id="widgetTabList"></div>
+    </section>
+
+    <!-- ================= TAB 3: PROMPT VAULT ================= -->
+    <section id="tab-vault" class="tab-panel">
+      <div class="toolbar">
+        <input type="search" id="promptSearch" class="input grow" style="max-width:360px;" placeholder="Search prompts, providers, duration..." />
+        <div class="flex">
+          <div class="pill-group" id="promptEffortGroup">
+            <button class="pill active" data-effort="all">All</button>
+            <button class="pill" data-effort="15 min">15 min</button>
+            <button class="pill" data-effort="45 min">45 min</button>
+            <button class="pill" data-effort="2 hr">2 hr</button>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnAddPrompt">+ Custom Prompt</button>
+        </div>
+      </div>
+      <div class="prompts-grid" id="promptsGrid"></div>
+    </section>
+
+    <!-- ================= TAB 4: VALUE & RESET LOG ================= -->
+    <section id="tab-log" class="tab-panel">
+      <div class="panel">
+        <div class="flex-between">
+          <div>
+            <h2>Effective Monthly Cost vs. Pool Utilization</h2>
+            <p class="sub" style="margin-bottom:0;">Estimated value used based on current quota % vs. idle spend across your active plans.</p>
+          </div>
+          <label class="field-check">
+            <input type="checkbox" id="chkVatToggleLog" />
+            <span class="small">Include +20% UK VAT on ex-VAT plans</span>
+          </label>
+        </div>
+        <div class="mt-2" id="valueChartWrap" style="width:100%; overflow-x:auto;"></div>
+        <div class="flex-between mt-2 small sec" id="costBreakdownStrip"></div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar mb-2">
+          <div>
+            <h2>Reset &amp; Event History Log</h2>
+            <p class="sub" style="margin-bottom:0;">Tracks every global reset, natural rollover, and banked reset card.</p>
+          </div>
+          <div class="flex">
+            <select id="logFilterProvider" class="select select-inline"></select>
+            <select id="logFilterType" class="select select-inline">
+              <option value="all">All Events</option>
+              <option value="GLOBAL_RESET">GLOBAL_RESET</option>
+              <option value="BANKED_RECEIVED">BANKED_RECEIVED</option>
+              <option value="BANKED_REDEEMED">BANKED_REDEEMED</option>
+              <option value="BANKED_EXPIRED">BANKED_EXPIRED</option>
+              <option value="NATURAL_RESET">NATURAL_RESET</option>
+            </select>
+            <button class="btn btn-sm btn-danger" id="btnClearOldLogs">Clear Log</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Provider</th>
+                <th>Event</th>
+                <th>Pool(s)</th>
+                <th>% Rec.</th>
+                <th>Note</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: INSTALL / BACKUP ================= -->
+    <section id="tab-install" class="tab-panel">
+      <div class="panel">
+        <h2>Install as a Standalone Homescreen App (PWA)</h2>
+        <p class="sub">QuotaBurn stores everything locally in your browser with zero external servers. Standard web apps cannot render a true native Android/iOS OS homescreen widget, so pair the standalone icon with <span class="code-inline">?view=widget</span> and the per-card <strong>.ics Calendar Alert</strong> button for 24h &amp; 3h phone notifications.</p>
+        <div class="form-grid cols-2">
+          <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:13px;">
+            <h3 style="margin:0 0 8px; font-size:0.94rem;">1. Host free over HTTPS (~60s)</h3>
+            <ol class="steps-list">
+              <li>Save <span class="code-inline">quotaburn.html</span> alongside <span class="code-inline">manifest.json</span> and <span class="code-inline">sw.js</span> (downloads below) in one folder.</li>
+              <li>Drag the folder onto <strong>Netlify Drop</strong>, or push to <strong>GitHub Pages</strong> / <strong>Cloudflare Pages</strong>.</li>
+              <li>Open the HTTPS link on your phone.</li>
+            </ol>
+          </div>
+          <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:13px;">
+            <h3 style="margin:0 0 8px; font-size:0.94rem;">2. Add to Home Screen</h3>
+            <ol class="steps-list">
+              <li><strong>Android (Chrome):</strong> Menu ⋮ → <strong>Add to Home screen</strong> / <strong>Install app</strong>.</li>
+              <li><strong>iOS (Safari):</strong> Share → <strong>Add to Home Screen</strong>.</li>
+              <li>Bookmark <span class="code-inline">?view=widget</span> for a compact glanceable view.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="flex mt-2">
+          <button class="btn btn-primary btn-sm" id="btnDlManifest">Download manifest.json</button>
+          <button class="btn btn-sm" id="btnDlSw">Download sw.js</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Pricing &amp; App Settings</h2>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="settingFxRate">USD → GBP Conversion Rate</label>
+            <input type="number" id="settingFxRate" class="input mono" step="0.001" min="0.1" max="5" value="0.784" />
+            <span class="field-hint">Used to convert USD plans (e.g. Grok Bot USD presets) into £ GBP. Default: 0.784</span>
+          </div>
+          <div class="field" style="justify-content:center; gap:10px;">
+            <label class="field-check">
+              <input type="checkbox" id="settingIncludeVat" />
+              <span>Apply estimated <strong>+20% UK VAT</strong> to ex-VAT plans</span>
+            </label>
+            <label class="field-check">
+              <input type="checkbox" id="settingLightTheme" />
+              <span>Use Light Theme</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Backup, Restore &amp; CSV Export</h2>
+        <p class="sub">Export before switching devices or moving from chat preview to a hosted URL. Last saved: <span class="mono" id="lastSavedText">--</span></p>
+        <div class="flex mb-2">
+          <button class="btn btn-primary btn-sm" id="btnExportJson">Export JSON Backup</button>
+          <button class="btn btn-sm" id="btnImportFileTrigger">Import JSON File</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+          <button class="btn btn-sm" id="btnExportCsv">Export CSV (Plans + Log)</button>
+        </div>
+        <div class="field">
+          <label for="pasteJsonArea">Or paste JSON backup directly:</label>
+          <textarea id="pasteJsonArea" class="textarea mono" style="min-height:80px; font-size:0.76rem;" placeholder='{"version": 3, "subscriptions": [...]}'></textarea>
+          <div class="flex mt-1">
+            <button class="btn btn-sm" id="btnPreviewPasteJson">Preview &amp; Import Pasted JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="border-color:rgba(244,63,94,0.4);">
+        <h2>Reset to Factory Defaults</h2>
+        <p class="sub">Reloads the 4 late-2026 UK starter plans (Gemini, ChatGPT, Claude, Grok Bot), built-in prompts, and clears your history log.</p>
+        <button class="btn btn-danger btn-sm" id="btnFactoryReset">Reset to Factory Defaults</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= MODAL: ADD / EDIT PLAN ================= -->
+  <div class="modal-backdrop" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="planModalTitle">Edit Plan</h3>
+        <button class="btn btn-icon btn-sm" data-close="planModal" aria-label="Close">✕</button>
+      </div>
+      <form id="planForm">
+        <input type="hidden" id="pmId" />
+
+        <div class="field mb-2">
+          <label for="pmPreset">Quick-Fill UK Tier Preset (Late-2026 Pricing)</label>
+          <select id="pmPreset" class="select">
+            <option value="">— Choose a preset to auto-fill (optional) —</option>
+          </select>
+        </div>
+
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="pmName">Service / Provider Name *</label>
+            <input type="text" id="pmName" class="input" required placeholder="e.g. Google Gemini" />
+          </div>
+          <div class="field">
+            <label for="pmTier">Tier Name</label>
+            <input type="text" id="pmTier" class="input" placeholder="e.g. Google AI Pro" />
+          </div>
+          <div class="field">
+            <label for="pmTag">Short Tag / Monogram (1–3 chars)</label>
+            <input type="text" id="pmTag" class="input" maxlength="3" placeholder="G" />
+          </div>
+          <div class="field">
+            <label for="pmColor">Accent Color</label>
+            <input type="color" id="pmColor" class="input" style="padding:4px 8px; cursor:pointer;" value="#4f8cff" />
+          </div>
+        </div>
+
+        <div class="form-grid cols-3 mt-2">
+          <div class="field">
+            <label for="pmCurrency">Currency</label>
+            <select id="pmCurrency" class="select">
+              <option value="GBP">GBP (£)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pmPrice">Price</label>
+            <input type="number" id="pmPrice" class="input mono" step="0.01" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="pmBilling">Billing Cycle</label>
+            <select id="pmBilling" class="select">
+              <option value="monthly">Monthly</option>
+              <option value="annual">Annual (÷12)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex-between mt-2">
+          <label class="field-check">
+            <input type="checkbox" id="pmVatIncl" checked />
+            <span>Price includes 20% VAT</span>
+          </label>
+          <span class="small mono sec" id="pmEffectiveHint">Effective: £0.00/mo</span>
+        </div>
+
+        <label class="field-check mt-1">
+          <input type="checkbox" id="pmPauseShort" />
+          <span>5h window pauses if weekly pool hits 100% used</span>
+        </label>
+
+        <hr style="border:none; border-top:1px solid var(--border-subtle); margin:14px 0;" />
+
+        <div class="flex-between mb-1">
+          <strong style="font-size:0.9rem;">Quota Pools</strong>
+          <button type="button" class="btn btn-sm" id="btnAddPoolRow">+ Add Pool</button>
+        </div>
+        <div id="pmPoolsList"></div>
+
+        <div class="modal-foot" style="justify-content:space-between;">
+          <div class="flex">
+            <button type="button" class="btn btn-sm" id="btnDuplicatePlan">Duplicate</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btnDeletePlan">Delete Plan</button>
+          </div>
+          <div class="flex">
+            <button type="button" class="btn" data-close="planModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Plan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GLOBAL / PROVIDER RESET ================= -->
+  <div class="modal-backdrop" id="globalResetModal" role="dialog" aria-modal="true" aria-labelledby="grTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="grTitle">Global / Provider Reset</h3>
+        <button class="btn btn-icon btn-sm" data-close="globalResetModal" aria-label="Close">✕</button>
+      </div>
+      <div class="banner banner-warning" style="margin-bottom:12px;">
+        <span class="small">Global resets <strong>do not consume</strong> unused banked resets (they keep their original expiry dates) and <strong>do not stack</strong> past 100% capacity or refund previously redeemed banked resets.</span>
+      </div>
+      <div id="grPlanSelectWrap" class="mb-2"></div>
+      <div id="grPoolsWrap" class="mb-2"></div>
+
+      <div class="mb-2">
+        <strong class="small sec">Reset Clock Behaviour</strong>
+        <label class="radio-card mt-1">
+          <input type="radio" name="grMode" value="restart" checked />
+          <div>
+            <div style="font-weight:700; font-size:0.84rem;">Reset usage to 0% AND restart reset clock from now</div>
+            <div class="tiny muted">Shifts your regular scheduled reset date/time forward by one duration.</div>
+          </div>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="grMode" value="keep" />
+          <div>
+            <div style="font-weight:700; font-size:0.84rem;">Reset usage to 0% and KEEP original scheduled reset date</div>
+            <div class="tiny muted">Preserves your existing countdown timer.</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="grNote">Reason / Note (optional)</label>
+        <input type="text" id="grNote" class="input" placeholder="e.g. Model launch global reset, billing apology reset" />
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="globalResetModal">Cancel</button>
+        <button type="button" class="btn btn-warning" id="btnConfirmGlobalReset">Apply Global Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: + BANK RESET ================= -->
+  <div class="modal-backdrop" id="bankAddModal" role="dialog" aria-modal="true" aria-labelledby="baTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="baTitle">Add Banked Reset Card</h3>
+        <button class="btn btn-icon btn-sm" data-close="bankAddModal" aria-label="Close">✕</button>
+      </div>
+      <form id="bankAddForm">
+        <input type="hidden" id="baSubId" />
+        <div class="form-grid cols-2">
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="baTitleInput">Title / Label *</label>
+            <input type="text" id="baTitleInput" class="input" required placeholder="e.g. Full Reset Card, Apology Reset, Referral Bonus" />
+          </div>
+          <div class="field">
+            <label for="baQty">Quantity (1–10)</label>
+            <input type="number" id="baQty" class="input mono" min="1" max="10" value="1" />
+          </div>
+          <div class="field">
+            <label class="field-check" style="margin-top:26px;">
+              <input type="checkbox" id="baNoExpiry" />
+              <span>No expiry date</span>
+            </label>
+          </div>
+          <div class="field" style="grid-column:1 / -1;" id="baExpiryWrap">
+            <label for="baExpiry">Expiration Date &amp; Time</label>
+            <div class="flex">
+              <input type="datetime-local" id="baExpiry" class="input mono grow" />
+              <button type="button" class="btn btn-xs" data-exp-days="7">+7d</button>
+              <button type="button" class="btn btn-xs" data-exp-days="14">+14d</button>
+              <button type="button" class="btn btn-xs" data-exp-days="30">+30d</button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2">
+          <strong class="small sec">Covered Pool(s)</strong>
+          <div id="baPoolsCheck" class="flex mt-1"></div>
+        </div>
+        <label class="field-check mt-2">
+          <input type="checkbox" id="baRule" />
+          <span class="small">Standard unlock rule: ≥20% used (&lt;80% left) OR ≤48h to expiry</span>
+        </label>
+        <div class="field mt-2">
+          <label for="baNotes">Notes (optional)</label>
+          <input type="text" id="baNotes" class="input" placeholder="e.g. Granted via promo announcement" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" data-close="bankAddModal">Cancel</button>
+          <button type="submit" class="btn btn-purple">Save Banked Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: USE BANKED RESET ================= -->
+  <div class="modal-backdrop" id="bankUseModal" role="dialog" aria-modal="true" aria-labelledby="buTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="buTitle">Redeem Banked Reset</h3>
+        <button class="btn btn-icon btn-sm" data-close="bankUseModal" aria-label="Close">✕</button>
+      </div>
+      <div id="buListWrap"></div>
+      <div id="buSummary" class="banner mt-2" style="margin-bottom:10px;"></div>
+      <div class="mb-2">
+        <label class="radio-card">
+          <input type="radio" name="buMode" value="restart" checked />
+          <div>
+            <div style="font-weight:700; font-size:0.84rem;">Start fresh cycle clock from now</div>
+            <div class="tiny muted">Default — resets next scheduled reset time forward.</div>
+          </div>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="buMode" value="keep" />
+          <div>
+            <div style="font-weight:700; font-size:0.84rem;">Keep original schedule</div>
+            <div class="tiny muted">Only restores usage to 0% without shifting reset date.</div>
+          </div>
+        </label>
+      </div>
+      <label class="field-check" id="buOverrideWrap" style="display:none; margin-bottom:10px;">
+        <input type="checkbox" id="buOverride" />
+        <span class="small" style="color:var(--warning);"><strong>Override &amp; Redeem</strong> (bypass ≥20% used unlock rule)</span>
+      </label>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="bankUseModal">Cancel</button>
+        <button type="button" class="btn btn-purple" id="btnConfirmRedeem">Redeem 1 Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PROMPT FILLER ================= -->
+  <div class="modal-backdrop" id="promptUseModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="puTitle">Fill Variables &amp; Copy</h3>
+        <button class="btn btn-icon btn-sm" data-close="promptUseModal" aria-label="Close">✕</button>
+      </div>
+      <div id="puVars" class="form-grid mb-2"></div>
+      <div class="field">
+        <label for="puOutput">Filled Prompt</label>
+        <textarea id="puOutput" class="textarea mono" style="min-height:190px; font-size:0.79rem;"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="promptUseModal">Close</button>
+        <button type="button" class="btn btn-primary" id="btnCopyPu">Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CUSTOM PROMPT ================= -->
+  <div class="modal-backdrop" id="promptEditModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="peTitle">Custom Prompt Template</h3>
+        <button class="btn btn-icon btn-sm" data-close="promptEditModal" aria-label="Close">✕</button>
+      </div>
+      <form id="promptEditForm">
+        <input type="hidden" id="peId" />
+        <div class="form-grid cols-2">
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="peName">Title *</label>
+            <input type="text" id="peName" class="input" required />
+          </div>
+          <div class="field">
+            <label for="peEffort">Effort</label>
+            <select id="peEffort" class="select">
+              <option value="15 min">15 min</option>
+              <option value="45 min">45 min</option>
+              <option value="2 hr">2 hr</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="peProvider">Provider Fit</label>
+            <select id="peProvider" class="select">
+              <option value="Any">Any</option>
+              <option value="Gemini">Gemini</option>
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Claude">Claude</option>
+              <option value="Grok Bot">Grok Bot</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="peDesc">Description</label>
+            <input type="text" id="peDesc" class="input" />
+          </div>
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="peBody">Body * <span class="muted">(use {{variable}})</span></label>
+            <textarea id="peBody" class="textarea mono" required style="min-height:140px;"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" data-close="promptEditModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Template</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONFIRM / IMPORT PREVIEW ================= -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="cmTitle">Confirm</h3>
+        <button class="btn btn-icon btn-sm" data-close="confirmModal" aria-label="Close">✕</button>
+      </div>
+      <p id="cmBody" class="sec" style="margin:0 0 12px;"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="cmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         CONSTANTS, PRESETS & DEFAULT SEED DATA (LATE-2026 UK PRICING)
+         ===================================================================== */
+      const STORAGE_KEY = "quotaburn_state_v3";
+
+      const UK_PRESETS = [
+        { label: "Google AI Plus (£4.49 incl. VAT)", name: "Google Gemini", tier: "Google AI Plus", tag: "G", color: "#4f8cff", currency: "GBP", price: 4.49, billing: "monthly", vatIncluded: true, pauseShort: true },
+        { label: "Google AI Pro (£18.99 incl. VAT)", name: "Google Gemini", tier: "Google AI Pro", tag: "G", color: "#4f8cff", currency: "GBP", price: 18.99, billing: "monthly", vatIncluded: true, pauseShort: true },
+        { label: "Google AI Ultra 5x (£79.99 incl. VAT)", name: "Google Gemini", tier: "Google AI Ultra 5x", tag: "G", color: "#4f8cff", currency: "GBP", price: 79.99, billing: "monthly", vatIncluded: true, pauseShort: true },
+        { label: "Google AI Ultra 20x (£189.99 incl. VAT)", name: "Google Gemini", tier: "Google AI Ultra 20x", tag: "G", color: "#4f8cff", currency: "GBP", price: 189.99, billing: "monthly", vatIncluded: true, pauseShort: true },
+        { label: "ChatGPT Go (£7.00 incl. VAT)", name: "ChatGPT", tier: "Go", tag: "C", color: "#10a37f", currency: "GBP", price: 7.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "ChatGPT Plus (£20.00 incl. VAT)", name: "ChatGPT", tier: "Plus", tag: "C", color: "#10a37f", currency: "GBP", price: 20.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "ChatGPT Pro 100 (£89.00 incl. VAT)", name: "ChatGPT", tier: "Pro 100", tag: "C", color: "#10a37f", currency: "GBP", price: 89.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "ChatGPT Pro 200 (£200.00 incl. VAT)", name: "ChatGPT", tier: "Pro 200", tag: "C", color: "#10a37f", currency: "GBP", price: 200.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "ChatGPT Pro 500 (£445.00 incl. VAT)", name: "ChatGPT", tier: "Pro 500", tag: "C", color: "#10a37f", currency: "GBP", price: 445.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "Claude Pro Monthly (£18.00 incl. VAT)", name: "Claude", tier: "Pro", tag: "CL", color: "#d97757", currency: "GBP", price: 18.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "Claude Pro Annual (£180/yr = £15/mo incl. VAT)", name: "Claude", tier: "Pro Annual", tag: "CL", color: "#d97757", currency: "GBP", price: 180.00, billing: "annual", vatIncluded: true, pauseShort: false },
+        { label: "Claude Max (£90.00 incl. VAT)", name: "Claude", tier: "Max", tag: "CL", color: "#d97757", currency: "GBP", price: 90.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "Claude Ultra (£180.00 incl. VAT)", name: "Claude", tier: "Ultra", tag: "CL", color: "#d97757", currency: "GBP", price: 180.00, billing: "monthly", vatIncluded: true, pauseShort: false },
+        { label: "Grok Bot X Premium (£26.00 ex-VAT)", name: "Grok Bot", tier: "X Subscription Premium", tag: "GB", color: "#a855f7", currency: "GBP", price: 26.00, billing: "monthly", vatIncluded: false, pauseShort: false },
+        { label: "Grok Bot X Super (£90.00 ex-VAT)", name: "Grok Bot", tier: "X Subscription Super", tag: "GB", color: "#a855f7", currency: "GBP", price: 90.00, billing: "monthly", vatIncluded: false, pauseShort: false },
+        { label: "Grok Bot Premium USD ($30.00 ex-tax)", name: "Grok Bot", tier: "Premium (USD)", tag: "GB", color: "#a855f7", currency: "USD", price: 30.00, billing: "monthly", vatIncluded: false, pauseShort: false },
+        { label: "Grok Bot Super USD ($100.00 ex-tax)", name: "Grok Bot", tier: "Super (USD)", tag: "GB", color: "#a855f7", currency: "USD", price: 100.00, billing: "monthly", vatIncluded: false, pauseShort: false },
+        { label: "Grok Bot Ultra USD ($200.00 ex-tax)", name: "Grok Bot", tier: "Ultra (USD)", tag: "GB", color: "#a855f7", currency: "USD", price: 200.00, billing: "monthly", vatIncluded: false, pauseShort: false }
+      ];
+
+      const BUILTIN_PROMPTS = [
+        {
+          id: "bp-1",
+          builtin: true,
+          title: "Single-File Tool Builder",
+          effort: "2 hr",
+          provider: "Gemini",
+          desc: "Zero-dependency HTML/CSS/JS app with full local persistence and mobile-first UI.",
+          body: "Build a complete, self-contained single-file HTML/CSS/JS web app for {{topic}} aimed at {{audience}}.\n\nConstraints:\n- Zero external CDNs or libraries\n- Mobile-first responsive layout\n- Defensive localStorage persistence\n- {{constraint}}\n\nEnd with a concise list of the top 5 edge cases or UX improvements for pass 2."
+        },
+        {
+          id: "bp-2",
+          builtin: true,
+          title: "Brutal Red-Team Audit",
+          effort: "45 min",
+          provider: "Claude",
+          desc: "Stress-test pricing, architecture, or book arguments from a skeptical expert POV.",
+          body: "Act as a blunt, experienced {{role}} red-teaming this plan/draft for {{topic}}.\n\nDo not soften feedback. Identify:\n1. Assumptions likely to fail in practice\n2. Cost, operational, or policy bottlenecks\n3. Strongest counter-arguments a critic would raise\n4. Top 3 highest-ROI fixes to make first\n\nMaterial:\n{{notes}}"
+        },
+        {
+          id: "bp-3",
+          builtin: true,
+          title: "Multi-Pass Refactor & Bug Hunt",
+          effort: "45 min",
+          provider: "ChatGPT",
+          desc: "Audit code for silent state bugs, timezone drift, XSS risks, and mobile overflows.",
+          body: "Audit this code for {{project}} line by line:\n\nCheck for:\n1. Silent logic bugs or off-by-one errors\n2. UTC vs local timezone drift\n3. Unescaped user inputs or unsafe storage parsing\n4. Mobile horizontal overflow or cramped tap targets\n\nRank findings by severity and provide clean replacements."
+        },
+        {
+          id: "bp-4",
+          builtin: true,
+          title: "Batch Structured Pack Generator",
+          effort: "15 min",
+          provider: "Grok Bot",
+          desc: "Turn rough notes into a crisp structured brief, options matrix, or JSON/XML pack.",
+          body: "Convert these rough notes on {{topic}} into a clean {{format}} ready for immediate use.\n\nCut all filler and generic adjectives. Highlight any gaps or missing decisions in a short checklist at the end.\n\nNotes:\n{{notes}}"
+        }
+      ];
+
+      function isoPlusHours(h) {
+        return new Date(Date.now() + h * 3600000).toISOString();
+      }
+
+      function createDefaultState() {
+        return {
+          version: 3,
+          theme: "dark",
+          fxUsdToGbp: 0.784,
+          includeVatOnExVat: true,
+          lastSaved: new Date().toISOString(),
+          subscriptions: [
+            {
+              id: "sub-gemini",
+              name: "Google Gemini",
+              tier: "Google AI Pro",
+              tag: "G",
+              color: "#4f8cff",
+              currency: "GBP",
+              price: 18.99,
+              billing: "monthly",
+              vatIncluded: true,
+              pauseShortWhenWeeklyFull: true,
+              pools: [
+                { id: "p-gem-5h", label: "5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5) },
+                { id: "p-gem-7d", label: "7-Day Weekly Cap (Antigravity)", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(72) }
+              ],
+              bankedResets: []
+            },
+            {
+              id: "sub-chatgpt",
+              name: "ChatGPT",
+              tier: "Plus",
+              tag: "C",
+              color: "#10a37f",
+              currency: "GBP",
+              price: 20.00,
+              billing: "monthly",
+              vatIncluded: true,
+              pauseShortWhenWeeklyFull: false,
+              pools: [
+                { id: "p-gpt-5h", label: "5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5) },
+                { id: "p-gpt-7d", label: "7-Day Weekly Cap (Shared w/ Codex)", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(96) }
+              ],
+              bankedResets: []
+            },
+            {
+              id: "sub-claude",
+              name: "Claude",
+              tier: "Pro",
+              tag: "CL",
+              color: "#d97757",
+              currency: "GBP",
+              price: 18.00,
+              billing: "monthly",
+              vatIncluded: true,
+              pauseShortWhenWeeklyFull: false,
+              pools: [
+                { id: "p-cld-5h", label: "5-Hour Rolling Window", durationHours: 5, mode: "rolling_from_reset", usedPct: 0, nextReset: isoPlusHours(5) },
+                { id: "p-cld-7d", label: "7-Day Weekly Cap (Web + Claude Code)", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(120) }
+              ],
+              bankedResets: []
+            },
+            {
+              id: "sub-grokbot",
+              name: "Grok Bot",
+              tier: "X Subscription Premium",
+              tag: "GB",
+              color: "#a855f7",
+              currency: "GBP",
+              price: 26.00,
+              billing: "monthly",
+              vatIncluded: false,
+              pauseShortWhenWeeklyFull: false,
+              pools: [
+                { id: "p-grk-7d", label: "Shared Weekly Pool (Grok / Bot / Build)", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(48) }
+              ],
+              bankedResets: []
+            }
+          ],
+          customPrompts: [],
+          historyLog: []
+        };
+      }
+
+      /* =====================================================================
+         STATE & SAFE MIGRATION
+         ===================================================================== */
+      let state = loadState();
+      let dashFilter = "all";
+      let dashSort = "urgency";
+      let promptEffort = "all";
+      let widgetMode = new URLSearchParams(window.location.search).get("view") === "widget";
+      let confirmCallback = null;
+      let tempModalPools = [];
+      let activeGlobalSubId = null;
+      let activeBankSubId = null;
+      let selectedBankCardId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.subscriptions)) {
+            return createDefaultState();
+          }
+          return Object.assign(createDefaultState(), parsed, {
+            subscriptions: parsed.subscriptions.map((s) => ({
+              ...s,
+              pools: Array.isArray(s.pools) ? s.pools : [],
+              bankedResets: Array.isArray(s.bankedResets) ? s.bankedResets : []
+            })),
+            customPrompts: Array.isArray(parsed.customPrompts) ? parsed.customPrompts : [],
+            historyLog: Array.isArray(parsed.historyLog) ? parsed.historyLog : []
+          });
+        } catch (err) {
+          console.warn("QuotaBurn storage reset:", err);
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        state.lastSaved = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          toast("Storage full or blocked — export a JSON backup.", "warn");
+        }
+        const el = document.getElementById("lastSavedText");
+        if (el) el.textContent = new Date(state.lastSaved).toLocaleTimeString();
+      }
+
+      function addLog(type, provider, pools, pctRecovered, note) {
+        state.historyLog.unshift({
+          id: uid("ev"),
+          ts: new Date().toISOString(),
+          type,
+          provider,
+          pools: Array.isArray(pools) ? pools.join(", ") : String(pools || "—"),
+          pctRecovered: Math.round(Number(pctRecovered) || 0),
+          note: String(note || "")
+        });
+        if (state.historyLog.length > 500) state.historyLog.length = 500;
+      }
+
+      /* =====================================================================
+         UTILITIES
+         ===================================================================== */
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function clamp(n, min, max) {
+        const v = Number(n);
+        if (Number.isNaN(v)) return min;
+        return Math.min(max, Math.max(min, v));
+      }
+
+      function uid(prefix) {
+        return prefix + "-" + Math.random().toString(36).slice(2, 7) + "-" + Date.now().toString(36);
+      }
+
+      function fmtCountdown(ms) {
+        if (ms <= 0) return "Reset due";
+        const s = Math.floor(ms / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        const p = (x) => String(x).padStart(2, "0");
+        return d > 0 ? `${d}d ${h}h ${p(m)}m` : `${h}h ${p(m)}m ${p(sec)}s`;
+      }
+
+      function toLocalInput(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      }
+
+      function fromLocalInput(val) {
+        if (!val) return new Date().toISOString();
+        const d = new Date(val);
+        return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+      }
+
+      function toast(msg, kind = "") {
+        const w = document.getElementById("toastWrap");
+        const el = document.createElement("div");
+        el.className = "toast" + (kind ? " " + kind : "");
+        el.textContent = msg;
+        w.appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard!"), () => fallbackCopy(text));
+        } else fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); toast("Copied to clipboard!"); }
+        catch { toast("Copy blocked — copy manually.", "warn"); }
+        ta.remove();
+      }
+
+      function downloadFile(name, content, mime) {
+        const b = new Blob([content], { type: mime });
+        const u = URL.createObjectURL(b);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(u);
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add("open"); }
+      function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+      function askConfirm(title, body, onOk, okLabel = "Confirm") {
+        document.getElementById("cmTitle").textContent = title;
+        document.getElementById("cmBody").textContent = body;
+        document.getElementById("cmOkBtn").textContent = okLabel;
+        confirmCallback = onOk;
+        openModal("confirmModal");
+      }
+
+      /* =====================================================================
+         PRICING, EXPIRY & METRICS ENGINE
+         ===================================================================== */
+      function effectiveMonthlyGbp(sub) {
+        let monthly = Number(sub.price) || 0;
+        if (sub.billing === "annual") monthly /= 12;
+        if (sub.currency === "USD") monthly *= Number(state.fxUsdToGbp) || 0.784;
+        if (!sub.vatIncluded && state.includeVatOnExVat) monthly *= 1.2;
+        return monthly;
+      }
+
+      function expireBankedCards() {
+        const now = Date.now();
+        let changed = false;
+        state.subscriptions.forEach((sub) => {
+          sub.bankedResets.forEach((card) => {
+            if (!card.expired && card.expiresAt && new Date(card.expiresAt).getTime() <= now) {
+              card.expired = true;
+              addLog("BANKED_EXPIRED", sub.name, card.poolIds.map((pid) => {
+                const p = sub.pools.find((x) => x.id === pid);
+                return p ? p.label : "Pool";
+              }), 0, `Expired: ${card.title}`);
+              changed = true;
+            }
+          });
+        });
+        if (changed) saveState();
+      }
+
+      function getActiveBanked(sub) {
+        return sub.bankedResets
+          .filter((c) => !c.expired)
+          .sort((a, b) => {
+            if (!a.expiresAt && !b.expiresAt) return 0;
+            if (!a.expiresAt) return 1;
+            if (!b.expiresAt) return -1;
+            return new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime();
+          });
+      }
+
+      function isCardExpiringSoon(card) {
+        if (!card.expiresAt) return false;
+        const left = new Date(card.expiresAt).getTime() - Date.now();
+        return left > 0 && left <= 48 * 3600000;
+      }
+
+      function weeklyPoolOf(sub) {
+        return sub.pools.find((p) => p.durationHours >= 120) || null;
+      }
+
+      function poolMetrics(sub, pool) {
+        const now = Date.now();
+        const msLeft = Math.max(0, new Date(pool.nextReset).getTime() - now);
+        const durMs = Math.max(1, Number(pool.durationHours) || 5) * 3600000;
+        const hoursLeft = msLeft / 3600000;
+        const elapsedPct = clamp(((durMs - msLeft) / durMs) * 100, 0, 100);
+        const usedPct = clamp(pool.usedPct, 0, 100);
+        const remPct = 100 - usedPct;
+        const burnRate = hoursLeft > 0.01 ? remPct / hoursLeft : 0;
+
+        const wPool = weeklyPoolOf(sub);
+        const isPaused = Boolean(sub.pauseShortWhenWeeklyFull && wPool && wPool.id !== pool.id && pool.durationHours < 24 && wPool.usedPct >= 100);
+
+        let badgeClass = "badge-onpace";
+        let badgeText = "On Pace";
+        let urgency = 30;
+
+        if (isPaused) {
+          badgeClass = "badge-paused";
+          badgeText = "Paused (Weekly Full)";
+          urgency = 85;
+        } else if (usedPct >= 100) {
+          badgeClass = "badge-exhausted";
+          badgeText = "Exhausted";
+          urgency = 15;
+        } else if ((hoursLeft <= 24 && remPct >= 40) || (hoursLeft <= 4 && remPct >= 20)) {
+          badgeClass = "badge-urgent";
+          badgeText = "Urgent Burn";
+          urgency = 100 - Math.min(hoursLeft, 24) + remPct * 0.4;
+        } else if (usedPct >= 80) {
+          badgeClass = "badge-heavy";
+          badgeText = "Heavy Burn";
+          urgency = 45;
+        } else if (usedPct - elapsedPct < -20) {
+          badgeClass = "badge-behind";
+          badgeText = "Behind Pace";
+          urgency = 65;
+        }
+
+        return { msLeft, hoursLeft, elapsedPct, usedPct, remPct, burnRate, isPaused, badgeClass, badgeText, urgency };
+      }
+
+      function subUrgency(sub) {
+        if (!sub.pools.length) return 0;
+        const maxPool = Math.max(...sub.pools.map((p) => poolMetrics(sub, p).urgency));
+        const active = getActiveBanked(sub);
+        const expBoost = active.some(isCardExpiringSoon) ? 35 : 0;
+        return maxPool + expBoost;
+      }
+
+      function bankedAdvisorText(sub) {
+        const active = getActiveBanked(sub);
+        if (!active.length) return null;
+        const card = active[0];
+        const coveredPools = sub.pools.filter((p) => card.poolIds.includes(p.id));
+        const avgUsed = coveredPools.length
+          ? Math.round(coveredPools.reduce((s, p) => s + clamp(p.usedPct, 0, 100), 0) / coveredPools.length)
+          : 0;
+        const soonestResetMs = coveredPools.length
+          ? Math.min(...coveredPools.map((p) => Math.max(0, new Date(p.nextReset).getTime() - Date.now())))
+          : 0;
+
+        if (card.expiresAt) {
+          const expMs = new Date(card.expiresAt).getTime() - Date.now();
+          if (expMs > 0 && expMs <= 48 * 3600000 && expMs < soonestResetMs) {
+            return { cls: "urgent", text: `Redeem soon — card expires in ${fmtCountdown(expMs)} (before your natural reset).` };
+          }
+          if (card.requireRule && avgUsed < 20 && expMs > 48 * 3600000) {
+            return { cls: "", text: `Locked (<20% used & >48h to expiry) — hold or burn down quota first.` };
+          }
+        }
+        if (avgUsed < 20) {
+          return { cls: "", text: `Hold for now — wait until ≥20% used so redeeming recovers meaningful capacity.` };
+        }
+        if (avgUsed >= 75 && soonestResetMs > 24 * 3600000) {
+          return { cls: "good", text: `Good time to redeem — recovers ~${avgUsed}% fresh capacity.` };
+        }
+        return { cls: "", text: `${active.length} banked card(s) ready — currently ~${avgUsed}% recoverable.` };
+      }
+
+      /* =====================================================================
+         .ICS CALENDAR ALERT EXPORT
+         ===================================================================== */
+      function toIcsDate(d) {
+        return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      }
+
+      function exportSubIcs(sub) {
+        const events = [];
+        const now = new Date();
+
+        sub.pools.forEach((p, idx) => {
+          const target = new Date(p.nextReset);
+          if (Number.isNaN(target.getTime())) return;
+          [24, 3].forEach((hb) => {
+            const st = new Date(target.getTime() - hb * 3600000);
+            const en = new Date(st.getTime() + 15 * 60000);
+            events.push([
+              "BEGIN:VEVENT",
+              `UID:qb-${sub.id}-p${idx}-${hb}h-${Date.now()}@local`,
+              `DTSTAMP:${toIcsDate(now)}`,
+              `DTSTART:${toIcsDate(st)}`,
+              `DTEND:${toIcsDate(en)}`,
+              `SUMMARY:QuotaBurn: ${sub.name} — ${p.label} (${hb}h to reset)`,
+              `DESCRIPTION:${p.usedPct}% used. Resets ${target.toLocaleString()}.`,
+              "BEGIN:VALARM",
+              "ACTION:DISPLAY",
+              `DESCRIPTION:${sub.name} ${p.label} resets in ${hb}h`,
+              "TRIGGER:-PT0M",
+              "END:VALARM",
+              "END:VEVENT"
+            ].join("\r\n"));
+          });
+        });
+
+        const active = getActiveBanked(sub).filter((c) => c.expiresAt);
+        if (active.length) {
+          const c = active[0];
+          const exp = new Date(c.expiresAt);
+          [24, 3].forEach((hb) => {
+            const st = new Date(exp.getTime() - hb * 3600000);
+            const en = new Date(st.getTime() + 15 * 60000);
+            events.push([
+              "BEGIN:VEVENT",
+              `UID:qb-${sub.id}-bank-${hb}h-${Date.now()}@local`,
+              `DTSTAMP:${toIcsDate(now)}`,
+              `DTSTART:${toIcsDate(st)}`,
+              `DTEND:${toIcsDate(en)}`,
+              `SUMMARY:QuotaBurn: BANKED RESET EXPIRING — ${sub.name} (${hb}h left)`,
+              `DESCRIPTION:${c.title} expires at ${exp.toLocaleString()}.`,
+              "BEGIN:VALARM",
+              "ACTION:DISPLAY",
+              `DESCRIPTION:Banked reset card expiring in ${hb}h`,
+              "TRIGGER:-PT0M",
+              "END:VALARM",
+              "END:VEVENT"
+            ].join("\r\n"));
+          });
+        }
+
+        const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//QuotaBurn//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+        downloadFile(`quotaburn-${sub.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`, ics, "text/calendar;charset=utf-8");
+        toast(`Downloaded .ics alert for ${sub.name}`);
+      }
+
+      /* =====================================================================
+         RENDERING
+         ===================================================================== */
+      function applyChrome() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        document.body.classList.toggle("widget-mode", widgetMode);
+        document.getElementById("btnWidgetToggle").textContent = widgetMode ? "Full App" : "Widget View";
+        document.getElementById("widgetBanner").style.display = widgetMode ? "flex" : "none";
+        document.getElementById("settingLightTheme").checked = state.theme === "light";
+        document.getElementById("settingIncludeVat").checked = Boolean(state.includeVatOnExVat);
+        document.getElementById("chkVatToggleLog").checked = Boolean(state.includeVatOnExVat);
+        document.getElementById("settingFxRate").value = state.fxUsdToGbp;
+        document.getElementById("lastSavedText").textContent = state.lastSaved ? new Date(state.lastSaved).toLocaleTimeString() : "--";
+
+        // Global expiring banked reset alert banner
+        let expCount = 0;
+        state.subscriptions.forEach((s) => {
+          expCount += getActiveBanked(s).filter(isCardExpiringSoon).length;
+        });
+        const alertBanner = document.getElementById("expiryAlertBanner");
+        if (expCount > 0) {
+          alertBanner.style.display = "flex";
+          document.getElementById("expiryAlertText").innerHTML = `<strong>${expCount} banked reset card${expCount === 1 ? "" : "s"} expiring within 48 hours!</strong> Check your cards before they lapse.`;
+        } else {
+          alertBanner.style.display = "none";
+        }
+      }
+
+      function renderKPIs() {
+        const subs = state.subscriptions;
+        const totalGbp = subs.reduce((sum, s) => sum + effectiveMonthlyGbp(s), 0);
+        document.getElementById("kpiMonthlyCost").textContent = `£${totalGbp.toFixed(2)}`;
+        document.getElementById("kpiMonthlySub").textContent = state.includeVatOnExVat ? "incl. est. 20% UK VAT" : "ex-VAT on ex-VAT plans";
+
+        const poolCount = subs.reduce((sum, s) => sum + s.pools.length, 0);
+        document.getElementById("kpiActivePlans").textContent = String(subs.length);
+        document.getElementById("kpiPoolCount").textContent = `${poolCount} quota pool${poolCount === 1 ? "" : "s"}`;
+
+        let soonCount = 0;
+        let nextMs = Infinity;
+        let nextLabel = "--";
+        let bankedTotal = 0;
+        let expiringTotal = 0;
+
+        subs.forEach((s) => {
+          s.pools.forEach((p) => {
+            const ms = Math.max(0, new Date(p.nextReset).getTime() - Date.now());
+            if (ms > 0 && ms <= 24 * 3600000) soonCount++;
+            if (ms > 0 && ms < nextMs) { nextMs = ms; nextLabel = `${s.name} · ${p.label.split(" ")[0]}`; }
+          });
+          const act = getActiveBanked(s);
+          bankedTotal += act.length;
+          expiringTotal += act.filter(isCardExpiringSoon).length;
+        });
+
+        document.getElementById("kpiResetSoon").textContent = String(soonCount);
+        document.getElementById("kpiNextResetName").textContent = nextMs < Infinity ? `${fmtCountdown(nextMs)} (${nextLabel})` : "--";
+        document.getElementById("kpiBankedCount").textContent = String(bankedTotal);
+        document.getElementById("kpiBankedSub").textContent = expiringTotal > 0 ? `${expiringTotal} expiring ≤48h` : "None expiring ≤48h";
+        document.getElementById("kpiBankedCard").classList.toggle("alert", expiringTotal > 0);
+      }
+
+      function renderSubCard(sub) {
+        const effGbp = effectiveMonthlyGbp(sub);
+        const activeBanked = getActiveBanked(sub);
+        const hasExpiring = activeBanked.some(isCardExpiringSoon);
+        const advisor = bankedAdvisorText(sub);
+        const vatLabel = sub.vatIncluded ? "incl. VAT" : (state.includeVatOnExVat ? "ex-VAT (+20% applied)" : "ex-VAT");
+        const nativePrice = `${sub.currency === "USD" ? "$" : "£"}${Number(sub.price).toFixed(2)}${sub.billing === "annual" ? "/yr" : "/mo"}`;
+
+        const poolsHtml = sub.pools.map((p) => {
+          const m = poolMetrics(sub, p);
+          return `
+            <div class="pool-box ${m.isPaused ? "is-paused" : ""}">
+              <div class="pool-header">
+                <span class="pool-label">${esc(p.label)}</span>
+                <div class="flex" style="gap:6px;">
+                  <span class="badge ${m.badgeClass}">${m.badgeText}</span>
+                  <span class="pool-countdown mono" data-cd="${esc(sub.id)}:${esc(p.id)}">${fmtCountdown(m.msLeft)}</span>
+                </div>
+              </div>
+              <div class="bar-track" title="Expected pace: ${Math.round(m.elapsedPct)}%">
+                <div class="bar-fill" style="width:${m.usedPct}%; background:${esc(sub.color)};"></div>
+                <div class="bar-pace" style="left:${m.elapsedPct}%;"></div>
+              </div>
+              <div class="pool-stats">
+                <span class="mono"><strong>${m.usedPct}%</strong> used · ${m.remPct}% left</span>
+                <span class="mono">Safe burn: ${m.burnRate.toFixed(1)}%/hr</span>
+              </div>
+              <div class="pool-controls">
+                <input type="range" class="slider" min="0" max="100" value="${m.usedPct}" data-act="slide-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" aria-label="${esc(p.label)} usage percent" />
+                <input type="number" class="pct-num" min="0" max="100" value="${m.usedPct}" data-act="num-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" aria-label="${esc(p.label)} usage number" />
+              </div>
+              <div class="flex" style="gap:5px;">
+                <button class="btn btn-xs mono" data-act="delta-pool" data-delta="-10" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">−10%</button>
+                <button class="btn btn-xs mono" data-act="delta-pool" data-delta="10" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">+10%</button>
+                <button class="btn btn-xs mono" data-act="delta-pool" data-delta="25" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">+25%</button>
+                <button class="btn btn-xs" data-act="full-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Full (100%)</button>
+                <button class="btn btn-xs" data-act="nat-reset" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Natural Reset</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const soonestExpStr = activeBanked.length && activeBanked[0].expiresAt
+          ? `soonest exp in ${fmtCountdown(Math.max(0, new Date(activeBanked[0].expiresAt).getTime() - Date.now()))}`
+          : (activeBanked.length ? "no expiry" : "click + Bank Reset to log promo/referral resets");
+
+        return `
+          <article class="sub-card" style="--card-accent:${esc(sub.color || "#4f8cff")};">
+            <div class="sub-head">
+              <div class="sub-title-row">
+                <div class="sub-avatar">${esc(sub.tag || sub.name.slice(0, 2).toUpperCase())}</div>
+                <div>
+                  <h3 class="sub-name">${esc(sub.name)}</h3>
+                  <div class="sub-tier">${esc(sub.tier || "Plan")}</div>
+                  <div class="sub-cost-row">
+                    <span class="mono"><strong>£${effGbp.toFixed(2)}/mo</strong></span>
+                    <span class="tag">${esc(nativePrice)} · ${vatLabel}</span>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-sm" data-act="edit-plan" data-sub="${esc(sub.id)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Edit Plan
+              </button>
+            </div>
+
+            ${sub.pauseShortWhenWeeklyFull ? `<div class="tiny muted">Note: 5h refresh pauses if weekly pool hits 100% used / 0% left.</div>` : ""}
+
+            ${poolsHtml}
+
+            <div class="banked-strip ${hasExpiring ? "expiring" : ""}">
+              <div class="flex-between">
+                <div class="flex" style="gap:6px;">
+                  <span class="badge ${hasExpiring ? "badge-warn" : "badge-banked"}">${activeBanked.length} banked</span>
+                  <span class="tiny sec mono">${soonestExpStr}</span>
+                </div>
+                <div class="flex" style="gap:5px;">
+                  <button class="btn btn-xs btn-purple" data-act="bank-add" data-sub="${esc(sub.id)}">+ Bank Reset</button>
+                  <button class="btn btn-xs" data-act="bank-use" data-sub="${esc(sub.id)}" ${activeBanked.length ? "" : "disabled"}>Use Banked</button>
+                </div>
+              </div>
+              ${advisor ? `<div class="advisor-line ${advisor.cls}">${advisor.text}</div>` : ""}
+            </div>
+
+            <div class="card-footer">
+              <button class="btn btn-sm btn-warning" data-act="global-reset" data-sub="${esc(sub.id)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                Global Reset
+              </button>
+              <button class="btn btn-sm" data-act="ics" data-sub="${esc(sub.id)}">.ics Calendar Alert</button>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderWidgetStack(containerEl) {
+        const html = state.subscriptions.map((sub) => {
+          const primary = sub.pools[0];
+          const m = primary ? poolMetrics(sub, primary) : { usedPct: 0, remPct: 100, msLeft: 0 };
+          const banked = getActiveBanked(sub);
+          const expSoon = banked.some(isCardExpiringSoon);
+          return `
+            <div class="widget-card" style="--card-accent:${esc(sub.color)};">
+              <div class="flex-between">
+                <div class="flex" style="gap:7px;">
+                  <span class="sub-avatar" style="width:26px; height:26px; font-size:0.72rem; border-radius:7px;">${esc(sub.tag || sub.name.slice(0, 2))}</span>
+                  <strong style="font-size:0.95rem;">${esc(sub.name)}</strong>
+                </div>
+                <span class="badge ${expSoon ? "badge-warn" : "badge-banked"}">${banked.length} banked</span>
+              </div>
+              ${primary ? `
+                <div class="flex-between small mono">
+                  <span data-cd="${esc(sub.id)}:${esc(primary.id)}">${fmtCountdown(m.msLeft)}</span>
+                  <span><strong>${m.remPct}% left</strong></span>
+                </div>
+                <div class="bar-track" style="height:8px;">
+                  <div class="bar-fill" style="width:${m.usedPct}%; background:${esc(sub.color)};"></div>
+                </div>
+              ` : `<div class="small muted">No pools</div>`}
+              <div class="flex-between">
+                <div class="flex" style="gap:5px;">
+                  ${primary ? `<button class="btn btn-xs mono" data-act="delta-pool" data-delta="10" data-sub="${esc(sub.id)}" data-pool="${esc(primary.id)}">+10%</button>` : ""}
+                  <button class="btn btn-xs btn-warning" data-act="global-reset" data-sub="${esc(sub.id)}">Global</button>
+                </div>
+                <button class="btn btn-xs" data-act="edit-plan" data-sub="${esc(sub.id)}">Edit</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+        containerEl.innerHTML = html || `<div class="empty-state">No plans yet.</div>`;
+      }
+
+      function renderDashboard() {
+        const grid = document.getElementById("subsGrid");
+        if (widgetMode) {
+          renderWidgetStack(grid);
+          return;
+        }
+        let list = [...state.subscriptions];
+        if (dashFilter === "banked") list = list.filter((s) => getActiveBanked(s).length > 0);
+        else if (dashFilter === "expiring") list = list.filter((s) => getActiveBanked(s).some(isCardExpiringSoon));
+        else if (dashFilter === "urgent") list = list.filter((s) => s.pools.some((p) => poolMetrics(s, p).badgeText === "Urgent Burn"));
+
+        list.sort((a, b) => {
+          if (dashSort === "name") return a.name.localeCompare(b.name);
+          if (dashSort === "price") return effectiveMonthlyGbp(b) - effectiveMonthlyGbp(a);
+          if (dashSort === "soonest") {
+            const am = a.pools.length ? Math.min(...a.pools.map((p) => new Date(p.nextReset).getTime())) : Infinity;
+            const bm = b.pools.length ? Math.min(...b.pools.map((p) => new Date(p.nextReset).getTime())) : Infinity;
+            return am - bm;
+          }
+          return subUrgency(b) - subUrgency(a);
+        });
+
+        grid.innerHTML = list.length ? list.map(renderSubCard).join("") : `<div class="empty-state">No plans match this filter.</div>`;
+      }
+
+      function renderPrompts() {
+        const q = document.getElementById("promptSearch").value.trim().toLowerCase();
+        const all = [...BUILTIN_PROMPTS, ...state.customPrompts].filter((p) => {
+          if (promptEffort !== "all" && p.effort !== promptEffort) return false;
+          if (q && !`${p.title} ${p.desc} ${p.provider} ${p.body}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const grid = document.getElementById("promptsGrid");
+        if (!all.length) {
+          grid.innerHTML = `<div class="empty-state">No prompts match your search.</div>`;
+          return;
+        }
+        grid.innerHTML = all.map((p) => `
+          <article class="prompt-card">
+            <div class="flex-between">
+              <div class="flex" style="gap:5px;">
+                <span class="tag">${esc(p.effort)}</span>
+                <span class="tag">${esc(p.provider)}</span>
+              </div>
+              ${p.builtin ? "" : `<span class="tiny muted">Custom</span>`}
+            </div>
+            <h3>${esc(p.title)}</h3>
+            <div class="small sec">${esc(p.desc || "")}</div>
+            <div class="prompt-snippet">${esc(p.body)}</div>
+            <div class="flex-between mt-1">
+              <div class="flex" style="gap:5px;">
+                <button class="btn btn-primary btn-xs" data-p-act="use" data-id="${esc(p.id)}">Fill &amp; Copy</button>
+                <button class="btn btn-xs" data-p-act="copy" data-id="${esc(p.id)}">Copy</button>
+              </div>
+              ${p.builtin ? "" : `
+                <div class="flex" style="gap:5px;">
+                  <button class="btn btn-xs" data-p-act="edit" data-id="${esc(p.id)}">Edit</button>
+                  <button class="btn btn-xs btn-danger" data-p-act="del" data-id="${esc(p.id)}">Del</button>
+                </div>
+              `}
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function renderValueAndLog() {
+        const subs = state.subscriptions;
+        const wrap = document.getElementById("valueChartWrap");
+        let totalCost = 0;
+        let totalUsedVal = 0;
+
+        if (!subs.length) {
+          wrap.innerHTML = `<div class="small muted">Add a plan to view utilization vs cost.</div>`;
+        } else {
+          const w = Math.max(360, subs.length * 110);
+          const h = 185;
+          const base = 148;
+          const ch = 115;
+          const maxCost = Math.max(10, ...subs.map((s) => effectiveMonthlyGbp(s)));
+
+          const bars = subs.map((s, i) => {
+            const cost = effectiveMonthlyGbp(s);
+            const avgUsed = s.pools.length ? s.pools.reduce((acc, p) => acc + clamp(p.usedPct, 0, 100), 0) / s.pools.length : 0;
+            const usedVal = cost * (avgUsed / 100);
+            totalCost += cost;
+            totalUsedVal += usedVal;
+
+            const x = 28 + i * 106;
+            const costH = Math.max(4, (cost / maxCost) * ch);
+            const usedH = Math.max(2, (usedVal / maxCost) * ch);
+            return `
+              <g>
+                <rect x="${x}" y="${base - costH}" width="32" height="${costH}" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"></rect>
+                <rect x="${x + 36}" y="${base - usedH}" width="32" height="${usedH}" rx="5" fill="${esc(s.color)}"></rect>
+                <text x="${x + 16}" y="${base - costH - 5}" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="ui-monospace, monospace">£${cost.toFixed(0)}</text>
+                <text x="${x + 52}" y="${base - usedH - 5}" text-anchor="middle" fill="var(--text-primary)" font-size="10" font-weight="700" font-family="ui-monospace, monospace">${Math.round(avgUsed)}%</text>
+                <text x="${x + 34}" y="${h - 14}" text-anchor="middle" fill="var(--text-secondary)" font-size="11">${esc(s.name.slice(0, 11))}</text>
+              </g>
+            `;
+          }).join("");
+
+          wrap.innerHTML = `
+            <svg viewBox="0 0 ${w} ${h}" style="width:100%; max-height:210px; display:block;">
+              <line x1="10" y1="${base}" x2="${w - 10}" y2="${base}" stroke="var(--border-strong)"/>
+              ${bars}
+            </svg>
+          `;
+        }
+
+        document.getElementById("costBreakdownStrip").innerHTML = `
+          <span>Total Effective Monthly: <strong class="mono">£${totalCost.toFixed(2)}</strong></span>
+          <span>Est. Active Value Used: <strong class="mono" style="color:var(--success);">£${totalUsedVal.toFixed(2)}</strong></span>
+          <span>Idle Spend Risk: <strong class="mono" style="color:var(--warning);">£${Math.max(0, totalCost - totalUsedVal).toFixed(2)}</strong></span>
+        `;
+
+        // History filter dropdown
+        const provSel = document.getElementById("logFilterProvider");
+        const curProv = provSel.value || "all";
+        const providers = Array.from(new Set(state.historyLog.map((l) => l.provider)));
+        provSel.innerHTML = `<option value="all">All Providers</option>` + providers.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+        provSel.value = providers.includes(curProv) ? curProv : "all";
+
+        const typeFilter = document.getElementById("logFilterType").value;
+        const rows = state.historyLog.filter((l) => {
+          if (provSel.value !== "all" && l.provider !== provSel.value) return false;
+          if (typeFilter !== "all" && l.type !== typeFilter) return false;
+          return true;
+        });
+
+        const tbody = document.getElementById("historyTableBody");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No reset events logged yet.</td></tr>`;
+        } else {
+          tbody.innerHTML = rows.map((l) => `
+            <tr>
+              <td class="mono tiny">${new Date(l.ts).toLocaleString()}</td>
+              <td><strong>${esc(l.provider)}</strong></td>
+              <td><span class="tag mono">${esc(l.type)}</span></td>
+              <td class="small">${esc(l.pools)}</td>
+              <td class="mono">${l.pctRecovered}%</td>
+              <td class="small sec">${esc(l.note)}</td>
+              <td><button class="btn btn-xs btn-danger" data-del-log="${esc(l.id)}">Del</button></td>
+            </tr>
+          `).join("");
+        }
+      }
+
+      function renderAll() {
+        expireBankedCards();
+        applyChrome();
+        renderKPIs();
+        renderDashboard();
+        renderWidgetStack(document.getElementById("widgetTabList"));
+        renderPrompts();
+        renderValueAndLog();
+      }
+
+      function tick() {
+        const now = Date.now();
+        document.querySelectorAll("[data-cd]").forEach((el) => {
+          const [sid, pid] = el.dataset.cd.split(":");
+          const sub = state.subscriptions.find((s) => s.id === sid);
+          const pool = sub && sub.pools.find((p) => p.id === pid);
+          if (pool) el.textContent = fmtCountdown(Math.max(0, new Date(pool.nextReset).getTime() - now));
+        });
+      }
+
+      /* =====================================================================
+         PLAN EDITOR MODAL
+         ===================================================================== */
+      function initPresetDropdown() {
+        const sel = document.getElementById("pmPreset");
+        sel.innerHTML = `<option value="">— Choose a preset to auto-fill (optional) —</option>` +
+          UK_PRESETS.map((p, i) => `<option value="${i}">${esc(p.label)}</option>`).join("");
+      }
+
+      function updateEffectivePreview() {
+        const price = Number(document.getElementById("pmPrice").value) || 0;
+        const billing = document.getElementById("pmBilling").value;
+        const currency = document.getElementById("pmCurrency").value;
+        const vatIncluded = document.getElementById("pmVatIncl").checked;
+        let monthly = billing === "annual" ? price / 12 : price;
+        if (currency === "USD") monthly *= Number(state.fxUsdToGbp) || 0.784;
+        const withVat = !vatIncluded ? monthly * 1.2 : monthly;
+        document.getElementById("pmEffectiveHint").textContent = !vatIncluded
+          ? `Effective: £${monthly.toFixed(2)}/mo (+20% VAT = £${withVat.toFixed(2)})`
+          : `Effective: £${monthly.toFixed(2)}/mo`;
+      }
+
+      function renderModalPools() {
+        const box = document.getElementById("pmPoolsList");
+        box.innerHTML = tempModalPools.map((p, i) => `
+          <div class="pool-editor-item">
+            <div class="form-grid cols-2">
+              <div class="field">
+                <label>Pool Label</label>
+                <input type="text" class="input" data-pi="${i}" data-pk="label" value="${esc(p.label)}" />
+              </div>
+              <div class="field">
+                <label>Duration (hours)</label>
+                <div class="flex" style="gap:4px;">
+                  <input type="number" class="input mono grow" min="1" data-pi="${i}" data-pk="durationHours" value="${p.durationHours}" />
+                  <button type="button" class="btn btn-xs" data-p-dur="${i}:5">5h</button>
+                  <button type="button" class="btn btn-xs" data-p-dur="${i}:24">24h</button>
+                  <button type="button" class="btn btn-xs" data-p-dur="${i}:168">7d</button>
+                  <button type="button" class="btn btn-xs" data-p-dur="${i}:720">30d</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Reset Mode</label>
+                <select class="select" data-pi="${i}" data-pk="mode">
+                  <option value="fixed_schedule" ${p.mode === "fixed_schedule" ? "selected" : ""}>Fixed Schedule</option>
+                  <option value="rolling_from_reset" ${p.mode === "rolling_from_reset" ? "selected" : ""}>Rolling From Reset</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Next Reset Date/Time</label>
+                <input type="datetime-local" class="input mono" data-pi="${i}" data-pk="nextResetLocal" value="${toLocalInput(p.nextReset)}" />
+              </div>
+              <div class="field">
+                <label>Current Used %</label>
+                <input type="number" class="input mono" min="0" max="100" data-pi="${i}" data-pk="usedPct" value="${p.usedPct}" />
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button type="button" class="btn btn-sm btn-danger" data-p-rem="${i}" ${tempModalPools.length <= 1 ? "disabled" : ""}>Remove Pool</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function openPlanModal(sub) {
+        initPresetDropdown();
+        document.getElementById("planModalTitle").textContent = sub ? `Edit Plan — ${sub.name}` : "Add New Plan";
+        document.getElementById("pmId").value = sub ? sub.id : "";
+        document.getElementById("pmName").value = sub ? sub.name : "";
+        document.getElementById("pmTier").value = sub ? sub.tier : "";
+        document.getElementById("pmTag").value = sub ? sub.tag : "";
+        document.getElementById("pmColor").value = sub ? sub.color : "#4f8cff";
+        document.getElementById("pmCurrency").value = sub ? sub.currency : "GBP";
+        document.getElementById("pmPrice").value = sub ? sub.price : 0;
+        document.getElementById("pmBilling").value = sub ? sub.billing : "monthly";
+        document.getElementById("pmVatIncl").checked = sub ? Boolean(sub.vatIncluded) : true;
+        document.getElementById("pmPauseShort").checked = sub ? Boolean(sub.pauseShortWhenWeeklyFull) : false;
+        document.getElementById("btnDuplicatePlan").style.display = sub ? "inline-flex" : "none";
+        document.getElementById("btnDeletePlan").style.display = sub ? "inline-flex" : "none";
+
+        tempModalPools = sub
+          ? sub.pools.map((p) => ({ ...p }))
+          : [{ id: uid("p"), label: "7-Day Weekly Pool", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(168) }];
+
+        renderModalPools();
+        updateEffectivePreview();
+        openModal("planModal");
+      }
+
+      /* =====================================================================
+         GLOBAL RESET MODAL
+         ===================================================================== */
+      function openGlobalResetModal(subId) {
+        activeGlobalSubId = subId || (state.subscriptions[0] && state.subscriptions[0].id);
+        const planWrap = document.getElementById("grPlanSelectWrap");
+        if (!subId) {
+          planWrap.innerHTML = `<div class="field"><label for="grSubSelect">Select Plan</label><select id="grSubSelect" class="select">${state.subscriptions.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} — ${esc(s.tier)}</option>`).join("")}</select></div>`;
+          document.getElementById("grSubSelect").addEventListener("change", (e) => {
+            activeGlobalSubId = e.target.value;
+            renderGrPools();
+          });
+        } else {
+          const s = state.subscriptions.find((x) => x.id === subId);
+          planWrap.innerHTML = `<div class="small sec">Plan: <strong style="color:var(--text-primary);">${esc(s ? s.name : "")}</strong></div>`;
+        }
+        document.getElementById("grNote").value = "";
+        renderGrPools();
+        openModal("globalResetModal");
+      }
+
+      function renderGrPools() {
+        const sub = state.subscriptions.find((s) => s.id === activeGlobalSubId);
+        const wrap = document.getElementById("grPoolsWrap");
+        if (!sub || !sub.pools.length) {
+          wrap.innerHTML = `<div class="small muted">No pools found.</div>`;
+          return;
+        }
+        wrap.innerHTML = `<strong class="small sec">Pools to Reset</strong>` + sub.pools.map((p) => `
+          <label class="field-check mt-1">
+            <input type="checkbox" class="gr-pool-chk" value="${esc(p.id)}" checked />
+            <span>${esc(p.label)} <span class="mono muted">(${p.usedPct}% used)</span></span>
+          </label>
+        `).join("");
+      }
+
+      /* =====================================================================
+         BANKED RESET MODALS
+         ===================================================================== */
+      function openBankAddModal(subId) {
+        activeBankSubId = subId;
+        const sub = state.subscriptions.find((s) => s.id === subId);
+        if (!sub) return;
+        document.getElementById("baSubId").value = subId;
+        document.getElementById("baTitleInput").value = "";
+        document.getElementById("baQty").value = 1;
+        document.getElementById("baNoExpiry").checked = false;
+        document.getElementById("baExpiryWrap").style.display = "flex";
+        document.getElementById("baExpiry").value = toLocalInput(isoPlusHours(14 * 24));
+        document.getElementById("baRule").checked = false;
+        document.getElementById("baNotes").value = "";
+        document.getElementById("baPoolsCheck").innerHTML = sub.pools.map((p) => `
+          <label class="field-check">
+            <input type="checkbox" class="ba-pool-chk" value="${esc(p.id)}" checked />
+            <span class="small">${esc(p.label)}</span>
+          </label>
+        `).join("");
+        openModal("bankAddModal");
+      }
+
+      function openBankUseModal(subId) {
+        activeBankSubId = subId;
+        const sub = state.subscriptions.find((s) => s.id === subId);
+        if (!sub) return;
+        const active = getActiveBanked(sub);
+        if (!active.length) return;
+        selectedBankCardId = active[0].id;
+        renderBankUseList(sub, active);
+        openModal("bankUseModal");
+      }
+
+      function renderBankUseList(sub, active) {
+        document.getElementById("buListWrap").innerHTML = active.map((c) => {
+          const sel = c.id === selectedBankCardId;
+          const expTxt = c.expiresAt ? `Exp in ${fmtCountdown(Math.max(0, new Date(c.expiresAt).getTime() - Date.now()))}` : "No expiry";
+          return `
+            <div class="bank-card-row ${sel ? "selected" : ""}" data-sel-card="${esc(c.id)}" style="cursor:pointer;">
+              <div>
+                <div style="font-weight:700; font-size:0.86rem;">${esc(c.title)}</div>
+                <div class="tiny muted mono">${expTxt}${c.requireRule ? " · ≥20% rule" : ""}</div>
+              </div>
+              <button type="button" class="btn btn-xs btn-danger" data-del-bank="${esc(c.id)}">Delete</button>
+            </div>
+          `;
+        }).join("");
+
+        const card = active.find((c) => c.id === selectedBankCardId) || active[0];
+        const pools = sub.pools.filter((p) => card.poolIds.includes(p.id));
+        const avgUsed = pools.length ? Math.round(pools.reduce((s, p) => s + clamp(p.usedPct, 0, 100), 0) / pools.length) : 0;
+        const expMs = card.expiresAt ? new Date(card.expiresAt).getTime() - Date.now() : Infinity;
+        const locked = Boolean(card.requireRule && avgUsed < 20 && expMs > 48 * 3600000);
+
+        document.getElementById("buSummary").innerHTML = `<span class="small">Restores <strong>${esc(pools.map((p) => p.label).join(", ") || "pools")}</strong> to 0% used · Recovers <strong>~${avgUsed}%</strong> capacity · Consumes 1 card · Does not stack to 200%.</span>`;
+        document.getElementById("buOverrideWrap").style.display = locked ? "flex" : "none";
+        document.getElementById("buOverride").checked = false;
+      }
+
+      /* =====================================================================
+         TABS & EVENT LISTENERS
+         ===================================================================== */
+      function switchTab(name) {
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const on = b.dataset.tab === name;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+        if (name === "log") renderValueAndLog();
+        if (name === "widget") renderWidgetStack(document.getElementById("widgetTabList"));
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+      });
+
+      document.getElementById("cmOkBtn").addEventListener("click", () => {
+        closeModal("confirmModal");
+        if (typeof confirmCallback === "function") confirmCallback();
+        confirmCallback = null;
+      });
+
+      // Header buttons
+      document.getElementById("btnAddPlanHeader").addEventListener("click", () => openPlanModal(null));
+      document.getElementById("btnAddPlanDash").addEventListener("click", () => openPlanModal(null));
+      document.getElementById("btnBulkGlobalReset").addEventListener("click", () => openGlobalResetModal(null));
+      document.getElementById("btnThemeToggle").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        saveState(); applyChrome();
+      });
+
+      function setWidgetMode(on) {
+        widgetMode = on;
+        if (on) switchTab("dashboard");
+        renderAll();
+      }
+      document.getElementById("btnWidgetToggle").addEventListener("click", () => setWidgetMode(!widgetMode));
+      document.getElementById("btnExitWidgetTop").addEventListener("click", () => setWidgetMode(false));
+      document.getElementById("btnBackToFull").addEventListener("click", () => { setWidgetMode(false); switchTab("dashboard"); });
+      document.getElementById("btnCopyWidgetLinkTop").addEventListener("click", () => copyText(`${location.href.split("?")[0]}?view=widget`));
+      document.getElementById("btnCopyWidgetUrl").addEventListener("click", () => copyText(`${location.href.split("?")[0]}?view=widget`));
+
+      document.getElementById("btnFilterExpiringFromBanner").addEventListener("click", () => {
+        dashFilter = "expiring";
+        document.querySelectorAll("#dashFilters .pill").forEach((p) => p.classList.toggle("active", p.dataset.filter === "expiring"));
+        switchTab("dashboard");
+        renderDashboard();
+      });
+
+      // Dashboard filters
+      document.getElementById("dashFilters").addEventListener("click", (e) => {
+        const b = e.target.closest(".pill");
+        if (!b) return;
+        document.querySelectorAll("#dashFilters .pill").forEach((p) => p.classList.remove("active"));
+        b.classList.add("active");
+        dashFilter = b.dataset.filter;
+        renderDashboard();
+      });
+      document.getElementById("dashSort").addEventListener("change", (e) => { dashSort = e.target.value; renderDashboard(); });
+
+      // Delegated clicks & inputs on Dashboard + Widget tab
+      function handleSubAction(e) {
+        const el = e.target.closest("[data-act]");
+        if (!el) return;
+        const sub = state.subscriptions.find((s) => s.id === el.dataset.sub);
+        if (!sub) return;
+        const pool = el.dataset.pool ? sub.pools.find((p) => p.id === el.dataset.pool) : null;
+        const act = el.dataset.act;
+
+        if (act === "edit-plan") openPlanModal(sub);
+        else if (act === "global-reset") openGlobalResetModal(sub.id);
+        else if (act === "bank-add") openBankAddModal(sub.id);
+        else if (act === "bank-use") openBankUseModal(sub.id);
+        else if (act === "ics") exportSubIcs(sub);
+        else if (act === "delta-pool" && pool) {
+          pool.usedPct = clamp(pool.usedPct + Number(el.dataset.delta), 0, 100);
+          saveState(); renderAll();
+        } else if (act === "full-pool" && pool) {
+          pool.usedPct = 100;
+          saveState(); renderAll();
+        } else if (act === "nat-reset" && pool) {
+          const rec = pool.usedPct;
+          pool.usedPct = 0;
+          pool.nextReset = isoPlusHours(Number(pool.durationHours) || 168);
+          addLog("NATURAL_RESET", sub.name, [pool.label], rec, "Manual rollover to next cycle");
+          saveState(); renderAll();
+          toast(`${sub.name} · ${pool.label} rolled over.`);
+        }
+      }
+      document.getElementById("subsGrid").addEventListener("click", handleSubAction);
+      document.getElementById("widgetTabList").addEventListener("click", handleSubAction);
+
+      document.getElementById("subsGrid").addEventListener("input", (e) => {
+        const el = e.target;
+        if (el.dataset.act !== "slide-pool" && el.dataset.act !== "num-pool") return;
+        const sub = state.subscriptions.find((s) => s.id === el.dataset.sub);
+        const pool = sub && sub.pools.find((p) => p.id === el.dataset.pool);
+        if (!pool) return;
+        pool.usedPct = clamp(el.value, 0, 100);
+        saveState();
+        renderDashboard();
+        renderKPIs();
+      });
+
+      // Plan Modal events
+      document.getElementById("pmPreset").addEventListener("change", (e) => {
+        const p = UK_PRESETS[e.target.value];
+        if (!p) return;
+        document.getElementById("pmName").value = p.name;
+        document.getElementById("pmTier").value = p.tier;
+        document.getElementById("pmTag").value = p.tag;
+        document.getElementById("pmColor").value = p.color;
+        document.getElementById("pmCurrency").value = p.currency;
+        document.getElementById("pmPrice").value = p.price;
+        document.getElementById("pmBilling").value = p.billing;
+        document.getElementById("pmVatIncl").checked = p.vatIncluded;
+        document.getElementById("pmPauseShort").checked = p.pauseShort;
+        updateEffectivePreview();
+      });
+      ["pmPrice", "pmBilling", "pmCurrency", "pmVatIncl"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", updateEffectivePreview);
+        document.getElementById(id).addEventListener("change", updateEffectivePreview);
+      });
+
+      document.getElementById("btnAddPoolRow").addEventListener("click", () => {
+        tempModalPools.push({ id: uid("p"), label: "New Pool", durationHours: 168, mode: "fixed_schedule", usedPct: 0, nextReset: isoPlusHours(168) });
+        renderModalPools();
+      });
+
+      document.getElementById("pmPoolsList").addEventListener("click", (e) => {
+        const dBtn = e.target.closest("[data-p-dur]");
+        if (dBtn) {
+          const [i, h] = dBtn.dataset.pDur.split(":");
+          tempModalPools[Number(i)].durationHours = Number(h);
+          tempModalPools[Number(i)].nextReset = isoPlusHours(Number(h));
+          renderModalPools();
+          return;
+        }
+        const rBtn = e.target.closest("[data-p-rem]");
+        if (rBtn && tempModalPools.length > 1) {
+          tempModalPools.splice(Number(rBtn.dataset.pRem), 1);
+          renderModalPools();
+        }
+      });
+
+      document.getElementById("pmPoolsList").addEventListener("input", (e) => {
+        const el = e.target;
+        const i = Number(el.dataset.pi);
+        const k = el.dataset.pk;
+        if (Number.isNaN(i) || !k || !tempModalPools[i]) return;
+        if (k === "nextResetLocal") tempModalPools[i].nextReset = fromLocalInput(el.value);
+        else if (k === "durationHours") tempModalPools[i].durationHours = Math.max(1, Number(el.value) || 1);
+        else if (k === "usedPct") tempModalPools[i].usedPct = clamp(el.value, 0, 100);
+        else tempModalPools[i][k] = el.value;
+      });
+
+      document.getElementById("planForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("pmId").value;
+        const existing = id ? state.subscriptions.find((s) => s.id === id) : null;
+        const payload = {
+          id: id || uid("sub"),
+          name: document.getElementById("pmName").value.trim() || "Untitled",
+          tier: document.getElementById("pmTier").value.trim(),
+          tag: document.getElementById("pmTag").value.trim().toUpperCase(),
+          color: document.getElementById("pmColor").value || "#4f8cff",
+          currency: document.getElementById("pmCurrency").value,
+          price: Math.max(0, Number(document.getElementById("pmPrice").value) || 0),
+          billing: document.getElementById("pmBilling").value,
+          vatIncluded: document.getElementById("pmVatIncl").checked,
+          pauseShortWhenWeeklyFull: document.getElementById("pmPauseShort").checked,
+          pools: tempModalPools.map((p) => ({ ...p })),
+          bankedResets: existing ? existing.bankedResets : []
+        };
+        if (existing) {
+          const idx = state.subscriptions.findIndex((s) => s.id === id);
+          state.subscriptions[idx] = payload;
+        } else {
+          state.subscriptions.push(payload);
+        }
+        saveState(); closeModal("planModal"); renderAll();
+        toast("Plan saved.");
+      });
+
+      document.getElementById("btnDuplicatePlan").addEventListener("click", () => {
+        const id = document.getElementById("pmId").value;
+        const s = state.subscriptions.find((x) => x.id === id);
+        if (!s) return;
+        const copy = JSON.parse(JSON.stringify(s));
+        copy.id = uid("sub");
+        copy.name = s.name + " (Copy)";
+        copy.pools.forEach((p) => { p.id = uid("p"); });
+        copy.bankedResets = [];
+        state.subscriptions.push(copy);
+        saveState(); closeModal("planModal"); renderAll();
+        toast("Plan duplicated.");
+      });
+
+      document.getElementById("btnDeletePlan").addEventListener("click", () => {
+        const id = document.getElementById("pmId").value;
+        const s = state.subscriptions.find((x) => x.id === id);
+        if (!s) return;
+        askConfirm("Delete Plan", `Permanently delete "${s.name}" and its pools?`, () => {
+          state.subscriptions = state.subscriptions.filter((x) => x.id !== id);
+          saveState(); closeModal("planModal"); renderAll();
+          toast(`Deleted ${s.name}.`);
+        }, "Delete Plan");
+      });
+
+      // Global Reset confirm
+      document.getElementById("btnConfirmGlobalReset").addEventListener("click", () => {
+        const sub = state.subscriptions.find((s) => s.id === activeGlobalSubId);
+        if (!sub) return;
+        const checkedIds = Array.from(document.querySelectorAll(".gr-pool-chk:checked")).map((c) => c.value);
+        if (!checkedIds.length) { toast("Select at least one pool.", "warn"); return; }
+        const mode = document.querySelector('input[name="grMode"]:checked').value;
+        const note = document.getElementById("grNote").value.trim() || "Provider global reset";
+
+        let totalRec = 0;
+        const labels = [];
+        sub.pools.forEach((p) => {
+          if (checkedIds.includes(p.id)) {
+            totalRec += p.usedPct;
+            labels.push(p.label);
+            p.usedPct = 0;
+            if (mode === "restart") p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+          }
+        });
+        const avgRec = labels.length ? Math.round(totalRec / labels.length) : 0;
+        addLog("GLOBAL_RESET", sub.name, labels, avgRec, `${note} (${mode === "restart" ? "clock restarted" : "original clock kept"})`);
+        saveState(); closeModal("globalResetModal"); renderAll();
+        toast(`Global reset applied to ${sub.name}.`);
+      });
+
+      // Bank Add modal
+      document.getElementById("baNoExpiry").addEventListener("change", (e) => {
+        document.getElementById("baExpiryWrap").style.display = e.target.checked ? "none" : "flex";
+      });
+      document.querySelectorAll("[data-exp-days]").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.getElementById("baNoExpiry").checked = false;
+          document.getElementById("baExpiryWrap").style.display = "flex";
+          document.getElementById("baExpiry").value = toLocalInput(isoPlusHours(Number(b.dataset.expDays) * 24));
+        });
+      });
+      document.getElementById("bankAddForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sub = state.subscriptions.find((s) => s.id === activeBankSubId);
+        if (!sub) return;
+        const poolIds = Array.from(document.querySelectorAll(".ba-pool-chk:checked")).map((c) => c.value);
+        if (!poolIds.length) { toast("Select at least one pool.", "warn"); return; }
+        const qty = clamp(document.getElementById("baQty").value, 1, 10);
+        const title = document.getElementById("baTitleInput").value.trim() || "Banked Reset";
+        const noExp = document.getElementById("baNoExpiry").checked;
+        const expIso = noExp ? null : fromLocalInput(document.getElementById("baExpiry").value);
+        const requireRule = document.getElementById("baRule").checked;
+        const notes = document.getElementById("baNotes").value.trim();
+
+        for (let i = 0; i < qty; i++) {
+          sub.bankedResets.push({
+            id: uid("bk"),
+            title,
+            poolIds,
+            expiresAt: expIso,
+            requireRule,
+            notes,
+            expired: false
+          });
+        }
+        addLog("BANKED_RECEIVED", sub.name, poolIds.map((id) => sub.pools.find((p) => p.id === id)?.label || "Pool"), 0, `Added ${qty}× ${title}`);
+        saveState(); closeModal("bankAddModal"); renderAll();
+        toast(`Added ${qty} banked reset card${qty > 1 ? "s" : ""}.`);
+      });
+
+      // Bank Use modal
+      document.getElementById("buListWrap").addEventListener("click", (e) => {
+        const sub = state.subscriptions.find((s) => s.id === activeBankSubId);
+        if (!sub) return;
+        const delBtn = e.target.closest("[data-del-bank]");
+        if (delBtn) {
+          sub.bankedResets = sub.bankedResets.filter((c) => c.id !== delBtn.dataset.delBank);
+          saveState();
+          const active = getActiveBanked(sub);
+          if (!active.length) { closeModal("bankUseModal"); renderAll(); return; }
+          selectedBankCardId = active[0].id;
+          renderBankUseList(sub, active);
+          renderAll();
+          return;
+        }
+        const row = e.target.closest("[data-sel-card]");
+        if (row) {
+          selectedBankCardId = row.dataset.selCard;
+          renderBankUseList(sub, getActiveBanked(sub));
+        }
+      });
+
+      document.getElementById("btnConfirmRedeem").addEventListener("click", () => {
+        const sub = state.subscriptions.find((s) => s.id === activeBankSubId);
+        if (!sub) return;
+        const card = sub.bankedResets.find((c) => c.id === selectedBankCardId);
+        if (!card) return;
+        const pools = sub.pools.filter((p) => card.poolIds.includes(p.id));
+        const avgUsed = pools.length ? Math.round(pools.reduce((s, p) => s + clamp(p.usedPct, 0, 100), 0) / pools.length) : 0;
+        const expMs = card.expiresAt ? new Date(card.expiresAt).getTime() - Date.now() : Infinity;
+        const locked = Boolean(card.requireRule && avgUsed < 20 && expMs > 48 * 3600000);
+        if (locked && !document.getElementById("buOverride").checked) {
+          toast("Card locked under ≥20% rule — tick Override to redeem anyway.", "warn");
+          return;
+        }
+        const mode = document.querySelector('input[name="buMode"]:checked').value;
+        pools.forEach((p) => {
+          p.usedPct = 0;
+          if (mode === "restart") p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+        });
+        sub.bankedResets = sub.bankedResets.filter((c) => c.id !== card.id);
+        addLog("BANKED_REDEEMED", sub.name, pools.map((p) => p.label), avgUsed, `Redeemed: ${card.title}`);
+        saveState(); closeModal("bankUseModal"); renderAll();
+        toast(`Redeemed "${card.title}" on ${sub.name}!`);
+      });
+
+      // Prompt Vault events
+      document.getElementById("promptSearch").addEventListener("input", renderPrompts);
+      document.getElementById("promptEffortGroup").addEventListener("click", (e) => {
+        const b = e.target.closest(".pill");
+        if (!b) return;
+        document.querySelectorAll("#promptEffortGroup .pill").forEach((p) => p.classList.remove("active"));
+        b.classList.add("active");
+        promptEffort = b.dataset.effort;
+        renderPrompts();
+      });
+      document.getElementById("btnAddPrompt").addEventListener("click", () => {
+        document.getElementById("promptEditForm").reset();
+        document.getElementById("peId").value = "";
+        openModal("promptEditModal");
+      });
+      document.getElementById("promptsGrid").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-p-act]");
+        if (!b) return;
+        const p = [...BUILTIN_PROMPTS, ...state.customPrompts].find((x) => x.id === b.dataset.id);
+        if (!p) return;
+        const act = b.dataset.pAct;
+        if (act === "copy") copyText(p.body);
+        else if (act === "use") {
+          document.getElementById("puTitle").textContent = p.title;
+          const vars = Array.from(new Set(p.body.match(/\{\{[a-zA-Z0-9_ \-]+\}\}/g) || []));
+          const vWrap = document.getElementById("puVars");
+          vWrap.innerHTML = vars.length ? vars.map((v, i) => `
+            <div class="field"><label for="puv-${i}">${esc(v)}</label><input class="input" id="puv-${i}" data-var="${esc(v)}" placeholder="Value..." /></div>
+          `).join("") : `<div class="small muted">Ready to copy.</div>`;
+          const upd = () => {
+            let out = p.body;
+            vWrap.querySelectorAll("input[data-var]").forEach((inp) => { if (inp.value.trim()) out = out.split(inp.dataset.var).join(inp.value.trim()); });
+            document.getElementById("puOutput").value = out;
+          };
+          vWrap.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", upd));
+          upd();
+          openModal("promptUseModal");
+        } else if (act === "edit") {
+          document.getElementById("peId").value = p.id;
+          document.getElementById("peName").value = p.title;
+          document.getElementById("peEffort").value = p.effort;
+          document.getElementById("peProvider").value = p.provider;
+          document.getElementById("peDesc").value = p.desc || "";
+          document.getElementById("peBody").value = p.body;
+          openModal("promptEditModal");
+        } else if (act === "del") {
+          state.customPrompts = state.customPrompts.filter((x) => x.id !== p.id);
+          saveState(); renderPrompts(); toast("Prompt deleted.");
+        }
+      });
+      document.getElementById("btnCopyPu").addEventListener("click", () => copyText(document.getElementById("puOutput").value));
+      document.getElementById("promptEditForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("peId").value;
+        const payload = {
+          id: id || uid("cp"),
+          builtin: false,
+          title: document.getElementById("peName").value.trim(),
+          effort: document.getElementById("peEffort").value,
+          provider: document.getElementById("peProvider").value,
+          desc: document.getElementById("peDesc").value.trim(),
+          body: document.getElementById("peBody").value.trim()
+        };
+        if (id) {
+          const i = state.customPrompts.findIndex((x) => x.id === id);
+          if (i >= 0) state.customPrompts[i] = payload;
+        } else state.customPrompts.unshift(payload);
+        saveState(); closeModal("promptEditModal"); renderPrompts(); toast("Prompt saved.");
+      });
+
+      // Value & Log events
+      document.getElementById("chkVatToggleLog").addEventListener("change", (e) => {
+        state.includeVatOnExVat = e.target.checked; saveState(); renderAll();
+      });
+      document.getElementById("logFilterProvider").addEventListener("change", renderValueAndLog);
+      document.getElementById("logFilterType").addEventListener("change", renderValueAndLog);
+      document.getElementById("btnClearOldLogs").addEventListener("click", () => {
+        askConfirm("Clear Reset Log", "Clear all entries from the Reset & Event History Log?", () => {
+          state.historyLog = []; saveState(); renderValueAndLog(); toast("History log cleared.");
+        }, "Clear Log");
+      });
+      document.getElementById("historyTableBody").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-del-log]");
+        if (!b) return;
+        state.historyLog = state.historyLog.filter((l) => l.id !== b.dataset.delLog);
+        saveState(); renderValueAndLog();
+      });
+
+      // Settings & Backup events
+      document.getElementById("settingFxRate").addEventListener("change", (e) => {
+        state.fxUsdToGbp = Math.max(0.1, Number(e.target.value) || 0.784);
+        saveState(); renderAll();
+      });
+      document.getElementById("settingIncludeVat").addEventListener("change", (e) => {
+        state.includeVatOnExVat = e.target.checked; saveState(); renderAll();
+      });
+      document.getElementById("settingLightTheme").addEventListener("change", (e) => {
+        state.theme = e.target.checked ? "light" : "dark"; saveState(); applyChrome();
+      });
+
+      document.getElementById("btnDlManifest").addEventListener("click", () => {
+        const manifest = {
+          name: "QuotaBurn — AI Quota Tracker",
+          short_name: "QuotaBurn",
+          start_url: "./quotaburn.html?view=widget",
+          display: "standalone",
+          background_color: "#080c14",
+          theme_color: "#0b101b",
+          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" }]
+        };
+        downloadFile("manifest.json", JSON.stringify(manifest, null, 2), "application/manifest+json");
+        toast("Downloaded manifest.json");
+      });
+      document.getElementById("btnDlSw").addEventListener("click", () => {
+        const sw = `const C="quotaburn-v3";self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","./quotaburn.html","./manifest.json"]).catch(()=>{})));self.skipWaiting();});self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+        downloadFile("sw.js", sw, "text/javascript");
+        toast("Downloaded sw.js");
+      });
+
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        downloadFile(`quotaburn-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2), "application/json");
+        toast("JSON backup exported.");
+      });
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const plansCsv = "PLAN,TIER,CURRENCY,PRICE,EFFECTIVE_GBP,BANKED\n" + state.subscriptions.map((s) => [q(s.name), q(s.tier), s.currency, s.price, effectiveMonthlyGbp(s).toFixed(2), getActiveBanked(s).length].join(",")).join("\n");
+        const logsCsv = "\n\nTIMESTAMP,PROVIDER,EVENT,POOLS,PCT_RECOVERED,NOTE\n" + state.historyLog.map((l) => [q(l.ts), q(l.provider), q(l.type), q(l.pools), l.pctRecovered, q(l.note)].join(",")).join("\n");
+        downloadFile(`quotaburn-export-${new Date().toISOString().slice(0, 10)}.csv`, plansCsv + logsCsv, "text/csv");
+        toast("CSV exported.");
+      });
+
+      function importJsonString(str) {
+        try {
+          const parsed = JSON.parse(str);
+          if (!parsed || !Array.isArray(parsed.subscriptions)) {
+            toast("Invalid JSON: missing subscriptions array.", "danger");
+            return;
+          }
+          askConfirm("Import Backup", `Found ${parsed.subscriptions.length} plan(s) and ${(parsed.historyLog || []).length} log event(s). Replace current data?`, () => {
+            state = Object.assign(createDefaultState(), parsed);
+            saveState(); renderAll(); toast("Backup imported.");
+          }, "Replace Data");
+        } catch {
+          toast("Could not parse JSON — check syntax.", "danger");
+        }
+      }
+      document.getElementById("btnImportFileTrigger").addEventListener("click", () => document.getElementById("importFileInput").click());
+      document.getElementById("importFileInput").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => importJsonString(String(r.result));
+        r.readAsText(f);
+        e.target.value = "";
+      });
+      document.getElementById("btnPreviewPasteJson").addEventListener("click", () => importJsonString(document.getElementById("pasteJsonArea").value));
+
+      document.getElementById("btnFactoryReset").addEventListener("click", () => {
+        askConfirm("Reset to Factory Defaults", "This will wipe your custom edits and reload the 4 late-2026 UK starter plans.", () => {
+          state = createDefaultState(); saveState(); renderAll(); toast("Reset to starter defaults.");
+        }, "Reset Everything");
+      });
+
+      /* =====================================================================
+         INIT
+         ===================================================================== */
+      renderAll();
+      setInterval(tick, 1000);
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
