@@ -1760,6 +1760,77 @@
         return monthly;
       }
 
+      function isPoolAwaitingUse(pool) {
+        return Boolean(pool && pool.awaitingUse && pool.mode === "rolling_from_reset" && clamp(pool.usedPct, 0, 100) === 0);
+      }
+
+      function fmtPoolCountdown(pool, now = Date.now()) {
+        if (isPoolAwaitingUse(pool)) {
+          return `Ready (${Number(pool.durationHours) || 5}h on use)`;
+        }
+        return fmtCountdown(Math.max(0, new Date(pool.nextReset).getTime() - now));
+      }
+
+      function startRollingPoolIfNeeded(pool) {
+        if (pool && pool.awaitingUse && pool.mode === "rolling_from_reset" && clamp(pool.usedPct, 0, 100) > 0) {
+          pool.awaitingUse = false;
+          pool.nextReset = isoPlusHours(Number(pool.durationHours) || 5);
+        }
+      }
+
+      function autoRolloverPools(notify = false) {
+        const now = Date.now();
+        let changed = false;
+        const refreshedLabels = [];
+
+        state.subscriptions.forEach((sub) => {
+          // Process longer (weekly/monthly) pools before shorter (5h) pools so weekly resets unpause 5h windows first
+          const ordered = [...sub.pools].sort((a, b) => (Number(b.durationHours) || 0) - (Number(a.durationHours) || 0));
+          ordered.forEach((pool) => {
+            if (pool.awaitingUse && pool.mode === "rolling_from_reset") {
+              if (clamp(pool.usedPct, 0, 100) > 0) {
+                pool.awaitingUse = false;
+                pool.nextReset = isoPlusHours(Number(pool.durationHours) || 5);
+                changed = true;
+              }
+              return;
+            }
+            const resetMs = new Date(pool.nextReset).getTime();
+            if (Number.isNaN(resetMs) || resetMs > now) return;
+
+            const prevUsed = clamp(pool.usedPct, 0, 100);
+            const durHours = Math.max(1, Number(pool.durationHours) || 5);
+            const durMs = durHours * 3600000;
+
+            pool.usedPct = 0;
+            if (pool.mode === "rolling_from_reset") {
+              pool.awaitingUse = true;
+              pool.nextReset = new Date(now + durMs).toISOString();
+              if (prevUsed > 0) {
+                addLog("NATURAL_RESET", sub.name, [pool.label], prevUsed, "Auto-refreshed to 100% (rolling window ready)");
+              }
+            } else {
+              const steps = Math.floor((now - resetMs) / durMs) + 1;
+              pool.awaitingUse = false;
+              pool.nextReset = new Date(resetMs + steps * durMs).toISOString();
+              if (prevUsed > 0) {
+                addLog("NATURAL_RESET", sub.name, [pool.label], prevUsed, "Auto-refreshed on schedule");
+              }
+            }
+            changed = true;
+            if (notify) refreshedLabels.push(`${sub.name} · ${pool.label}`);
+          });
+        });
+
+        if (changed) saveState();
+        if (notify && refreshedLabels.length) {
+          toast(refreshedLabels.length === 1
+            ? `${refreshedLabels[0]} refreshed to 100%!`
+            : `${refreshedLabels.length} quota pools refreshed to 100%!`);
+        }
+        return changed;
+      }
+
       function expireBankedCards() {
         const now = Date.now();
         let changed = false;
@@ -1776,6 +1847,7 @@
           });
         });
         if (changed) saveState();
+        return changed;
       }
 
       function getActiveBanked(sub) {
@@ -1805,13 +1877,14 @@
 
       function poolMetrics(sub, pool) {
         const now = Date.now();
-        const msLeft = Math.max(0, new Date(pool.nextReset).getTime() - now);
         const durMs = Math.max(1, Number(pool.durationHours) || 5) * 3600000;
-        const hoursLeft = msLeft / 3600000;
-        const elapsedPct = clamp(((durMs - msLeft) / durMs) * 100, 0, 100);
         const usedPct = clamp(pool.usedPct, 0, 100);
         const remPct = 100 - usedPct;
-        const burnRate = hoursLeft > 0.01 ? remPct / hoursLeft : 0;
+        const isAwaitingUse = isPoolAwaitingUse(pool);
+        const msLeft = isAwaitingUse ? durMs : Math.max(0, new Date(pool.nextReset).getTime() - now);
+        const hoursLeft = msLeft / 3600000;
+        const elapsedPct = isAwaitingUse ? 0 : clamp(((durMs - msLeft) / durMs) * 100, 0, 100);
+        const burnRate = (!isAwaitingUse && hoursLeft > 0.01) ? remPct / hoursLeft : 0;
 
         const wPool = weeklyPoolOf(sub, pool);
         const isPaused = Boolean(sub.pauseShortWhenWeeklyFull && wPool && wPool.id !== pool.id && pool.durationHours < 24 && wPool.usedPct >= 100);
@@ -1824,6 +1897,10 @@
           badgeClass = "badge-paused";
           badgeText = "Paused (Weekly Full)";
           urgency = 85;
+        } else if (isAwaitingUse) {
+          badgeClass = "badge-onpace";
+          badgeText = "Ready";
+          urgency = 10;
         } else if (usedPct >= 100) {
           badgeClass = "badge-exhausted";
           badgeText = "Exhausted";
@@ -1842,7 +1919,7 @@
           urgency = 65;
         }
 
-        return { msLeft, hoursLeft, elapsedPct, usedPct, remPct, burnRate, isPaused, badgeClass, badgeText, urgency };
+        return { msLeft, hoursLeft, elapsedPct, usedPct, remPct, burnRate, isPaused, isAwaitingUse, badgeClass, badgeText, urgency };
       }
 
       function subUrgency(sub) {
@@ -1862,7 +1939,7 @@
           ? Math.round(coveredPools.reduce((s, p) => s + clamp(p.usedPct, 0, 100), 0) / coveredPools.length)
           : 0;
         const soonestResetMs = coveredPools.length
-          ? Math.min(...coveredPools.map((p) => Math.max(0, new Date(p.nextReset).getTime() - Date.now())))
+          ? Math.min(...coveredPools.map((p) => (isPoolAwaitingUse(p) ? Infinity : Math.max(0, new Date(p.nextReset).getTime() - Date.now()))))
           : 0;
 
         if (card.expiresAt) {
@@ -1895,6 +1972,7 @@
         const now = new Date();
 
         sub.pools.forEach((p, idx) => {
+          if (isPoolAwaitingUse(p)) return;
           const target = new Date(p.nextReset);
           if (Number.isNaN(target.getTime())) return;
           [24, 3].forEach((hb) => {
@@ -1994,6 +2072,7 @@
 
         subs.forEach((s) => {
           s.pools.forEach((p) => {
+            if (isPoolAwaitingUse(p)) return;
             const ms = Math.max(0, new Date(p.nextReset).getTime() - Date.now());
             if (ms > 0 && ms <= 24 * 3600000) soonCount++;
             if (ms > 0 && ms < nextMs) { nextMs = ms; nextLabel = `${s.name} · ${p.label.split(" ")[0]}`; }
@@ -2026,16 +2105,16 @@
                 <span class="pool-label">${esc(p.label)}</span>
                 <div class="flex" style="gap:6px;">
                   <span class="badge ${m.badgeClass}">${m.badgeText}</span>
-                  <span class="pool-countdown mono" data-cd="${esc(sub.id)}:${esc(p.id)}">${fmtCountdown(m.msLeft)}</span>
+                  <span class="pool-countdown mono" data-cd="${esc(sub.id)}:${esc(p.id)}">${fmtPoolCountdown(p)}</span>
                 </div>
               </div>
-              <div class="bar-track" title="Expected pace: ${Math.round(m.elapsedPct)}%">
+              <div class="bar-track" title="${m.isAwaitingUse ? "Fresh window — starts on first use" : `Expected pace: ${Math.round(m.elapsedPct)}%`}">
                 <div class="bar-fill" style="width:${m.usedPct}%; background:${esc(sub.color)};"></div>
-                <div class="bar-pace" style="left:${m.elapsedPct}%;"></div>
+                ${m.isAwaitingUse ? "" : `<div class="bar-pace" style="left:${m.elapsedPct}%;"></div>`}
               </div>
               <div class="pool-stats">
                 <span class="mono"><strong>${m.usedPct}%</strong> used · ${m.remPct}% left</span>
-                <span class="mono">Safe burn: ${m.burnRate.toFixed(1)}%/hr</span>
+                <span class="mono">${m.isAwaitingUse ? "Starts on first use" : `Safe burn: ${m.burnRate.toFixed(1)}%/hr`}</span>
               </div>
               <div class="pool-controls">
                 <input type="range" class="slider" min="0" max="100" value="${m.usedPct}" data-act="slide-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" aria-label="${esc(p.label)} usage percent" />
@@ -2122,7 +2201,7 @@
               </div>
               ${primary ? `
                 <div class="flex-between small mono">
-                  <span data-cd="${esc(sub.id)}:${esc(primary.id)}">${fmtCountdown(m.msLeft)}</span>
+                  <span data-cd="${esc(sub.id)}:${esc(primary.id)}">${fmtPoolCountdown(primary)}</span>
                   <span><strong>${m.remPct}% left</strong></span>
                 </div>
                 <div class="bar-track" style="height:8px;">
@@ -2157,8 +2236,8 @@
           if (dashSort === "name") return a.name.localeCompare(b.name);
           if (dashSort === "price") return effectiveMonthlyGbp(b) - effectiveMonthlyGbp(a);
           if (dashSort === "soonest") {
-            const am = a.pools.length ? Math.min(...a.pools.map((p) => new Date(p.nextReset).getTime())) : Infinity;
-            const bm = b.pools.length ? Math.min(...b.pools.map((p) => new Date(p.nextReset).getTime())) : Infinity;
+            const am = a.pools.length ? Math.min(...a.pools.map((p) => (isPoolAwaitingUse(p) ? Infinity : new Date(p.nextReset).getTime()))) : Infinity;
+            const bm = b.pools.length ? Math.min(...b.pools.map((p) => (isPoolAwaitingUse(p) ? Infinity : new Date(p.nextReset).getTime()))) : Infinity;
             return am - bm;
           }
           return subUrgency(b) - subUrgency(a);
@@ -2290,6 +2369,7 @@
       }
 
       function renderAll() {
+        autoRolloverPools(false);
         expireBankedCards();
         applyChrome();
         renderKPIs();
@@ -2300,12 +2380,18 @@
       }
 
       function tick() {
+        const rolled = autoRolloverPools(true);
+        const expired = expireBankedCards();
+        if (rolled || expired) {
+          renderAll();
+          return;
+        }
         const now = Date.now();
         document.querySelectorAll("[data-cd]").forEach((el) => {
           const [sid, pid] = el.dataset.cd.split(":");
           const sub = state.subscriptions.find((s) => s.id === sid);
           const pool = sub && sub.pools.find((p) => p.id === pid);
-          if (pool) el.textContent = fmtCountdown(Math.max(0, new Date(pool.nextReset).getTime() - now));
+          if (pool) el.textContent = fmtPoolCountdown(pool, now);
         });
       }
 
@@ -2578,13 +2664,16 @@
         else if (act === "ics") exportSubIcs(sub);
         else if (act === "delta-pool" && pool) {
           pool.usedPct = clamp(pool.usedPct + Number(el.dataset.delta), 0, 100);
+          startRollingPoolIfNeeded(pool);
           saveState(); renderAll();
         } else if (act === "full-pool" && pool) {
           pool.usedPct = 100;
+          startRollingPoolIfNeeded(pool);
           saveState(); renderAll();
         } else if (act === "nat-reset" && pool) {
           const rec = pool.usedPct;
           pool.usedPct = 0;
+          pool.awaitingUse = pool.mode === "rolling_from_reset";
           pool.nextReset = isoPlusHours(Number(pool.durationHours) || 168);
           addLog("NATURAL_RESET", sub.name, [pool.label], rec, "Manual rollover to next cycle");
           saveState(); renderAll();
@@ -2601,6 +2690,7 @@
         const pool = sub && sub.pools.find((p) => p.id === el.dataset.pool);
         if (!pool) return;
         pool.usedPct = clamp(el.value, 0, 100);
+        startRollingPoolIfNeeded(pool);
         saveState();
         renderDashboard();
         renderKPIs();
@@ -2648,6 +2738,7 @@
           const [i, h] = dBtn.dataset.pDur.split(":");
           tempModalPools[Number(i)].durationHours = Number(h);
           tempModalPools[Number(i)].nextReset = isoPlusHours(Number(h));
+          tempModalPools[Number(i)].awaitingUse = false;
           renderModalPools();
           return;
         }
@@ -2663,10 +2754,18 @@
         const i = Number(el.dataset.pi);
         const k = el.dataset.pk;
         if (Number.isNaN(i) || !k || !tempModalPools[i]) return;
-        if (k === "nextResetLocal") tempModalPools[i].nextReset = fromLocalInput(el.value);
-        else if (k === "durationHours") tempModalPools[i].durationHours = Math.max(1, Number(el.value) || 1);
-        else if (k === "usedPct") tempModalPools[i].usedPct = clamp(el.value, 0, 100);
-        else tempModalPools[i][k] = el.value;
+        if (k === "nextResetLocal") {
+          tempModalPools[i].nextReset = fromLocalInput(el.value);
+          tempModalPools[i].awaitingUse = false;
+        } else if (k === "durationHours") {
+          tempModalPools[i].durationHours = Math.max(1, Number(el.value) || 1);
+        } else if (k === "usedPct") {
+          tempModalPools[i].usedPct = clamp(el.value, 0, 100);
+          if (tempModalPools[i].usedPct > 0) tempModalPools[i].awaitingUse = false;
+        } else {
+          tempModalPools[i][k] = el.value;
+          if (k === "mode" && el.value === "fixed_schedule") tempModalPools[i].awaitingUse = false;
+        }
       });
 
       document.getElementById("planForm").addEventListener("submit", (e) => {
@@ -2738,7 +2837,10 @@
             totalRec += p.usedPct;
             labels.push(p.label);
             p.usedPct = 0;
-            if (mode === "restart") p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+            if (mode === "restart") {
+              p.awaitingUse = false;
+              p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+            }
           }
         });
         const avgRec = labels.length ? Math.round(totalRec / labels.length) : 0;
@@ -2825,7 +2927,10 @@
         const mode = document.querySelector('input[name="buMode"]:checked').value;
         pools.forEach((p) => {
           p.usedPct = 0;
-          if (mode === "restart") p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+          if (mode === "restart") {
+            p.awaitingUse = false;
+            p.nextReset = isoPlusHours(Number(p.durationHours) || 168);
+          }
         });
         sub.bankedResets = sub.bankedResets.filter((c) => c.id !== card.id);
         addLog("BANKED_REDEEMED", sub.name, pools.map((p) => p.label), avgUsed, `Redeemed: ${card.title}`);
@@ -3001,6 +3106,9 @@
          ===================================================================== */
       renderAll();
       setInterval(tick, 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && (autoRolloverPools(false) || expireBankedCards())) renderAll();
+      });
       if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
