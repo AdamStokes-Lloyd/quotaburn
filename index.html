@@ -833,6 +833,29 @@
     .toast.warn { border-color: var(--warning); }
     .toast.danger { border-color: var(--danger); }
 
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .sync-dot.ok { background: var(--success); }
+    .sync-dot.busy { background: var(--accent); }
+    .sync-dot.err { background: var(--danger); }
+    .sync-status-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
     .empty-state {
       text-align: center;
       padding: 32px 18px;
@@ -862,6 +885,10 @@
         </div>
 
         <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnSyncHeader" style="display:none;" title="Sync now with your private GitHub Gist">
+            <span class="sync-dot" id="syncHeaderDot"></span>
+            <span id="syncHeaderText">Synced</span>
+          </button>
           <button class="btn btn-warning btn-sm hide-in-widget" id="btnBulkGlobalReset" title="Apply a provider-side global reset to one or more plans">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
             Global Reset
@@ -916,7 +943,7 @@
       </button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Install / Backup
+        Sync &amp; Settings
       </button>
     </nav>
 
@@ -1054,8 +1081,90 @@
       </div>
     </section>
 
-    <!-- ================= TAB 5: INSTALL / BACKUP ================= -->
+    <!-- ================= TAB 5: SYNC, ALERTS & SETTINGS ================= -->
     <section id="tab-install" class="tab-panel">
+      <div class="panel">
+        <div class="flex-between mb-1">
+          <div>
+            <h2>Phone ↔ PC Cloud Sync (Private GitHub Gist)</h2>
+            <p class="sub" style="margin-bottom:0;">Optional free sync using a private Gist on your own GitHub account — zero third-party servers. Your token stays local on this device and is never included in JSON backups or uploaded.</p>
+          </div>
+          <span class="badge badge-onpace" id="syncBadge" style="display:none;">Connected</span>
+        </div>
+
+        <div class="sync-status-line mt-2 mb-2">
+          <span class="sync-dot" id="syncPanelDot"></span>
+          <span id="syncPanelStatus">Not connected — local-only mode.</span>
+        </div>
+
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="syncTokenInput">GitHub Personal Access Token (<span class="code-inline">gist</span> scope only)</label>
+            <div class="flex" style="gap:5px;">
+              <input type="password" id="syncTokenInput" class="input mono grow" autocomplete="off" spellcheck="false" placeholder="ghp_... or github_pat_..." />
+              <button type="button" class="btn btn-sm" id="btnToggleSyncToken">Show</button>
+            </div>
+            <span class="field-hint">Create a token with only <strong>gist</strong> permission at <a href="https://github.com/settings/tokens/new?scopes=gist&description=QuotaBurn+Sync" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">github.com/settings/tokens</a>.</span>
+          </div>
+          <div class="field">
+            <label for="syncGistIdInput">Private Gist ID <span class="muted">(optional — auto-created or auto-found)</span></label>
+            <input type="text" id="syncGistIdInput" class="input mono" autocomplete="off" spellcheck="false" placeholder="Leave blank to auto-find or create" />
+            <span class="field-hint">On your second device, just paste your token and tap <strong>Connect / Sync</strong> — QuotaBurn finds your existing <span class="code-inline">quotaburn-sync.json</span> Gist automatically.</span>
+          </div>
+        </div>
+
+        <label class="field-check mt-2">
+          <input type="checkbox" id="syncAutoToggle" checked />
+          <span>Auto-sync changes across devices (pushes ~2.5s after edits, pulls when opening or returning to the tab)</span>
+        </label>
+
+        <div class="flex mt-2">
+          <button type="button" class="btn btn-primary btn-sm" id="btnSyncConnect">Connect / Sync Now</button>
+          <button type="button" class="btn btn-sm" id="btnSyncPull">Pull from Cloud</button>
+          <button type="button" class="btn btn-sm" id="btnSyncPush">Push to Cloud</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnSyncDisconnect" style="display:none;">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="flex-between mb-1">
+          <div>
+            <h2>Notifications &amp; Refresh Alerts</h2>
+            <p class="sub" style="margin-bottom:0;">Get browser/phone alerts when a 5h or 7d quota pool refreshes to 100%, or when a banked reset card is expiring within 48 hours.</p>
+          </div>
+          <span class="tag mono" id="notifPermBadge">Permission: --</span>
+        </div>
+
+        <div class="form-grid cols-2 mt-2">
+          <div class="field" style="gap:8px;">
+            <label class="field-check">
+              <input type="checkbox" id="notifEnableToggle" />
+              <span>Enable OS / browser notifications</span>
+            </label>
+            <label class="field-check">
+              <input type="checkbox" id="notifSoundToggle" />
+              <span>Play subtle chime on alert</span>
+            </label>
+          </div>
+          <div class="field" style="gap:8px;">
+            <label class="field-check">
+              <input type="checkbox" id="notifPoolToggle" />
+              <span>Alert when a quota pool refreshes to 100%</span>
+            </label>
+            <label class="field-check">
+              <input type="checkbox" id="notifBankedToggle" />
+              <span>Alert when a banked reset is expiring ≤48h</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex mt-2">
+          <button type="button" class="btn btn-primary btn-sm" id="btnNotifRequest">Enable Browser Notifications</button>
+          <button type="button" class="btn btn-sm" id="btnNotifTest">Send Test Alert</button>
+        </div>
+        <div class="field-hint mt-1">Browser alerts fire when QuotaBurn is open or woken up. For guaranteed locked-screen reminders while the browser is closed, tap <strong>.ics Calendar Alert</strong> on any plan card (now includes exact 5h refresh alarms).</div>
+      </div>
+
       <div class="panel">
         <h2>Install as a Standalone Homescreen App (PWA)</h2>
         <p class="sub">QuotaBurn stores everything locally in your browser with zero external servers. Standard web apps cannot render a true native Android/iOS OS homescreen widget, so pair the standalone icon with <span class="code-inline">?view=widget</span> and the per-card <strong>.ics Calendar Alert</strong> button for 24h &amp; 3h phone notifications.</p>
@@ -1448,6 +1557,9 @@
          CONSTANTS, PRESETS & DEFAULT SEED DATA (LATE-2026 UK PRICING)
          ===================================================================== */
       const STORAGE_KEY = "quotaburn_state_v3";
+      const SYNC_KEY = "quotaburn_gist_sync_v1";
+      const NOTIFIED_EXP_KEY = "quotaburn_notified_exp_v1";
+      const SYNC_FILENAME = "quotaburn-sync.json";
 
       const UK_PRESETS = [
         { label: "Google AI Plus (£4.49 incl. VAT)", name: "Google Gemini", tier: "Google AI Plus", tag: "G", color: "#4f8cff", currency: "GBP", price: 4.49, billing: "monthly", vatIncluded: true, pauseShort: true },
@@ -1519,6 +1631,12 @@
           theme: "dark",
           fxUsdToGbp: 0.784,
           includeVatOnExVat: true,
+          notifications: {
+            enabled: false,
+            sound: true,
+            onPoolRefresh: true,
+            onBankedExpiring: true
+          },
           lastSaved: new Date().toISOString(),
           subscriptions: [
             {
@@ -1609,6 +1727,33 @@
       let activeGlobalSubId = null;
       let activeBankSubId = null;
       let selectedBankCardId = null;
+      let syncConfig = loadSyncConfig();
+      let syncInFlight = false;
+      let syncDebounceTimer = null;
+      let lastAutoSyncAttempt = 0;
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(SYNC_KEY);
+          if (!raw) return { token: "", gistId: "", autoSync: true, lastSyncedAt: null, status: "idle", message: "Not connected — local-only mode." };
+          const p = JSON.parse(raw);
+          return {
+            token: String(p.token || "").trim(),
+            gistId: String(p.gistId || "").trim(),
+            autoSync: p.autoSync !== false,
+            lastSyncedAt: p.lastSyncedAt || null,
+            status: p.status || "idle",
+            message: p.message || ""
+          };
+        } catch {
+          return { token: "", gistId: "", autoSync: true, lastSyncedAt: null, status: "idle", message: "Not connected — local-only mode." };
+        }
+      }
+
+      function saveSyncConfig() {
+        try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig)); } catch {}
+        updateSyncUI();
+      }
 
       function loadState() {
         try {
@@ -1618,7 +1763,9 @@
           if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.subscriptions)) {
             return createDefaultState();
           }
-          const merged = Object.assign(createDefaultState(), parsed, {
+          const defaults = createDefaultState();
+          const merged = Object.assign(defaults, parsed, {
+            notifications: Object.assign({}, defaults.notifications, parsed.notifications || {}),
             subscriptions: parsed.subscriptions.map((s) => ({
               ...s,
               pools: Array.isArray(s.pools) ? s.pools : [],
@@ -1666,15 +1813,21 @@
         }
       }
 
-      function saveState() {
-        state.lastSaved = new Date().toISOString();
+      function saveState(opts = {}) {
+        const { preserveTimestamp = false, skipAutoPush = false } = typeof opts === "boolean"
+          ? { skipAutoPush: opts }
+          : (opts || {});
+        if (!preserveTimestamp) state.lastSaved = new Date().toISOString();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {
           toast("Storage full or blocked — export a JSON backup.", "warn");
         }
         const el = document.getElementById("lastSavedText");
-        if (el) el.textContent = new Date(state.lastSaved).toLocaleTimeString();
+        if (el && state.lastSaved) el.textContent = new Date(state.lastSaved).toLocaleTimeString();
+        if (!skipAutoPush && syncConfig.token && syncConfig.gistId && syncConfig.autoSync) {
+          scheduleGistPush();
+        }
       }
 
       function addLog(type, provider, pools, pctRecovered, note) {
@@ -1798,6 +1951,319 @@
         document.getElementById("cmOkBtn").textContent = okLabel;
         confirmCallback = onOk;
         openModal("confirmModal");
+      }
+
+      /* =====================================================================
+         NOTIFICATIONS, CHIME & PRIVATE GITHUB GIST SYNC
+         ===================================================================== */
+      function playAlertChime() {
+        if (!state.notifications || !state.notifications.sound) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const now = ctx.currentTime;
+          [587.33, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.12 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.26);
+          });
+          setTimeout(() => { try { ctx.close(); } catch {} }, 800);
+        } catch {}
+      }
+
+      function sendOsNotification(title, body, tag = "quotaburn") {
+        playAlertChime();
+        if (!state.notifications || !state.notifications.enabled) return;
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        const opts = {
+          body,
+          tag,
+          renotify: true,
+          icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E"
+        };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then((reg) => {
+            if (reg && typeof reg.showNotification === "function") reg.showNotification(title, opts);
+          }).catch(() => {
+            try { new Notification(title, opts); } catch {}
+          });
+        } else {
+          try { new Notification(title, opts); } catch {}
+        }
+      }
+
+      function checkBankedExpiryNotifications() {
+        if (!state.notifications || !state.notifications.enabled || !state.notifications.onBankedExpiring) return;
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem(NOTIFIED_EXP_KEY) || "[]"); } catch { seen = []; }
+        if (!Array.isArray(seen)) seen = [];
+        let updated = false;
+        state.subscriptions.forEach((sub) => {
+          getActiveBanked(sub).forEach((card) => {
+            if (isCardExpiringSoon(card) && !seen.includes(card.id)) {
+              const left = fmtCountdown(Math.max(0, new Date(card.expiresAt).getTime() - Date.now()));
+              sendOsNotification(
+                `Banked Reset Expiring — ${sub.name}`,
+                `"${card.title}" expires in ${left}. Redeem it before it lapses.`,
+                `qb-exp-${card.id}`
+              );
+              seen.push(card.id);
+              updated = true;
+            }
+          });
+        });
+        if (updated) {
+          if (seen.length > 200) seen = seen.slice(-200);
+          try { localStorage.setItem(NOTIFIED_EXP_KEY, JSON.stringify(seen)); } catch {}
+        }
+      }
+
+      function updateNotificationUI() {
+        const permEl = document.getElementById("notifPermBadge");
+        const n = state.notifications || { enabled: false, sound: true, onPoolRefresh: true, onBankedExpiring: true };
+        if (permEl) {
+          if (!("Notification" in window)) permEl.textContent = "Not supported";
+          else if (Notification.permission === "granted") permEl.textContent = "Permission: Granted";
+          else if (Notification.permission === "denied") permEl.textContent = "Permission: Blocked";
+          else permEl.textContent = "Permission: Not asked";
+        }
+        const elEn = document.getElementById("notifEnableToggle");
+        const elSnd = document.getElementById("notifSoundToggle");
+        const elPool = document.getElementById("notifPoolToggle");
+        const elBank = document.getElementById("notifBankedToggle");
+        if (elEn) elEn.checked = Boolean(n.enabled);
+        if (elSnd) elSnd.checked = Boolean(n.sound);
+        if (elPool) elPool.checked = Boolean(n.onPoolRefresh);
+        if (elBank) elBank.checked = Boolean(n.onBankedExpiring);
+      }
+
+      function updateSyncUI() {
+        const connected = Boolean(syncConfig.token && syncConfig.gistId);
+        const hBtn = document.getElementById("btnSyncHeader");
+        const hDot = document.getElementById("syncHeaderDot");
+        const hTxt = document.getElementById("syncHeaderText");
+        const pDot = document.getElementById("syncPanelDot");
+        const pTxt = document.getElementById("syncPanelStatus");
+        const badge = document.getElementById("syncBadge");
+        const discBtn = document.getElementById("btnSyncDisconnect");
+        const tokInp = document.getElementById("syncTokenInput");
+        const gidInp = document.getElementById("syncGistIdInput");
+        const autoChk = document.getElementById("syncAutoToggle");
+
+        if (tokInp && document.activeElement !== tokInp) tokInp.value = syncConfig.token;
+        if (gidInp && document.activeElement !== gidInp) gidInp.value = syncConfig.gistId;
+        if (autoChk) autoChk.checked = syncConfig.autoSync !== false;
+        if (badge) badge.style.display = connected ? "inline-flex" : "none";
+        if (discBtn) discBtn.style.display = (syncConfig.token || syncConfig.gistId) ? "inline-flex" : "none";
+
+        const dotCls = syncInFlight ? "busy" : (syncConfig.status === "error" ? "err" : (connected ? "ok" : ""));
+        if (pDot) pDot.className = "sync-dot" + (dotCls ? " " + dotCls : "");
+        if (hDot) hDot.className = "sync-dot" + (dotCls ? " " + dotCls : "");
+        if (hBtn) hBtn.style.display = connected ? "inline-flex" : "none";
+
+        const timeTxt = syncConfig.lastSyncedAt ? new Date(syncConfig.lastSyncedAt).toLocaleTimeString() : "";
+        if (hTxt) {
+          hTxt.textContent = syncInFlight ? "Syncing…" : (syncConfig.status === "error" ? "Sync err" : "Synced");
+        }
+        if (pTxt) {
+          if (syncInFlight) pTxt.textContent = "Syncing with private GitHub Gist…";
+          else if (syncConfig.message) pTxt.textContent = syncConfig.message + (timeTxt && syncConfig.status === "ok" ? ` (${timeTxt})` : "");
+          else if (connected) pTxt.textContent = `Connected to Gist ${syncConfig.gistId.slice(0, 8)}…` + (timeTxt ? ` · last synced ${timeTxt}` : "");
+          else pTxt.textContent = "Not connected — local-only mode.";
+        }
+      }
+
+      function gistHeaders(token) {
+        return {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+      }
+
+      async function findOrCreateSyncGist(token) {
+        // First search user's gists for an existing quotaburn-sync.json
+        const listRes = await fetch("https://api.github.com/gists?per_page=50", {
+          headers: gistHeaders(token),
+          cache: "no-store"
+        });
+        if (!listRes.ok) {
+          const errText = await listRes.text().catch(() => "");
+          throw new Error(`GitHub API ${listRes.status}: ${listRes.status === 401 ? "invalid token" : (errText.slice(0, 80) || "failed to list gists")}`);
+        }
+        const gists = await listRes.json();
+        if (Array.isArray(gists)) {
+          const existing = gists.find((g) => g && g.files && g.files[SYNC_FILENAME]);
+          if (existing && existing.id) {
+            return { gistId: existing.id, created: false };
+          }
+        }
+        // Otherwise create a brand-new private (secret) Gist
+        const createRes = await fetch("https://api.github.com/gists", {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json" }, gistHeaders(token)),
+          body: JSON.stringify({
+            description: "QuotaBurn — Private Cross-Device Sync",
+            public: false,
+            files: {
+              [SYNC_FILENAME]: { content: JSON.stringify(state, null, 2) }
+            }
+          })
+        });
+        if (!createRes.ok) {
+          throw new Error(`Could not create private Gist (HTTP ${createRes.status}). Check your token has 'gist' scope.`);
+        }
+        const created = await createRes.json();
+        return { gistId: created.id, created: true };
+      }
+
+      function applyRemoteState(remote) {
+        const defaults = createDefaultState();
+        state = Object.assign(defaults, remote, {
+          notifications: Object.assign({}, defaults.notifications, remote.notifications || {}),
+          subscriptions: Array.isArray(remote.subscriptions) ? remote.subscriptions.map((s) => ({
+            ...s,
+            pools: Array.isArray(s.pools) ? s.pools : [],
+            bankedResets: Array.isArray(s.bankedResets) ? s.bankedResets : []
+          })) : defaults.subscriptions,
+          customPrompts: Array.isArray(remote.customPrompts) ? remote.customPrompts : [],
+          historyLog: Array.isArray(remote.historyLog) ? remote.historyLog : []
+        });
+        saveState({ preserveTimestamp: true, skipAutoPush: true });
+        renderAll();
+      }
+
+      async function pushStateToGist(token, gistId) {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json" }, gistHeaders(token)),
+          body: JSON.stringify({
+            files: {
+              [SYNC_FILENAME]: { content: JSON.stringify(state, null, 2) }
+            }
+          })
+        });
+        if (!res.ok) throw new Error(`Push failed (HTTP ${res.status})`);
+      }
+
+      async function pullStateFromGist(token, gistId) {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          headers: gistHeaders(token),
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error(`Pull failed (HTTP ${res.status})`);
+        const data = await res.json();
+        const file = data && data.files && data.files[SYNC_FILENAME];
+        if (!file) throw new Error(`File ${SYNC_FILENAME} not found in Gist`);
+        let raw = file.content;
+        if (file.truncated && file.raw_url) {
+          const r2 = await fetch(file.raw_url, { cache: "no-store" });
+          raw = await r2.text();
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.subscriptions)) {
+          throw new Error("Remote Gist JSON is missing subscriptions array");
+        }
+        return parsed;
+      }
+
+      async function syncWithGist(mode = "auto", silent = false) {
+        if (syncInFlight) return;
+        const token = syncConfig.token;
+        if (!token) {
+          if (!silent) toast("Enter a GitHub token with 'gist' scope first.", "warn");
+          return;
+        }
+        syncInFlight = true;
+        lastAutoSyncAttempt = Date.now();
+        updateSyncUI();
+
+        try {
+          if (!syncConfig.gistId) {
+            const found = await findOrCreateSyncGist(token);
+            syncConfig.gistId = found.gistId;
+            if (found.created) {
+              syncConfig.status = "ok";
+              syncConfig.lastSyncedAt = new Date().toISOString();
+              syncConfig.message = `Created private Gist ${found.gistId.slice(0, 8)}… & uploaded`;
+              saveSyncConfig();
+              if (!silent) toast("Created private Gist and synced!");
+              return;
+            }
+          }
+
+          if (mode === "push") {
+            await pushStateToGist(token, syncConfig.gistId);
+            syncConfig.status = "ok";
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.message = `Pushed to Gist ${syncConfig.gistId.slice(0, 8)}…`;
+            saveSyncConfig();
+            if (!silent) toast("Pushed local state to private Gist.");
+            return;
+          }
+
+          const remote = await pullStateFromGist(token, syncConfig.gistId);
+          if (mode === "pull") {
+            applyRemoteState(remote);
+            syncConfig.status = "ok";
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.message = `Pulled from Gist ${syncConfig.gistId.slice(0, 8)}…`;
+            saveSyncConfig();
+            if (!silent) toast("Pulled latest state from private Gist.");
+            return;
+          }
+
+          // Smart "auto" sync: compare lastSaved ISO timestamps
+          const localTs = new Date(state.lastSaved || 0).getTime() || 0;
+          const remoteTs = new Date(remote.lastSaved || 0).getTime() || 0;
+          if (remoteTs > localTs + 1000) {
+            applyRemoteState(remote);
+            syncConfig.status = "ok";
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.message = "Synced (pulled newer cloud data)";
+            saveSyncConfig();
+            if (!silent) toast("Synced — pulled newer data from cloud.");
+          } else if (localTs > remoteTs + 1000) {
+            await pushStateToGist(token, syncConfig.gistId);
+            syncConfig.status = "ok";
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.message = "Synced (pushed local changes)";
+            saveSyncConfig();
+            if (!silent) toast("Synced — pushed local changes to cloud.");
+          } else {
+            syncConfig.status = "ok";
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.message = "Up to date";
+            saveSyncConfig();
+            if (!silent) toast("Already up to date.");
+          }
+        } catch (err) {
+          syncConfig.status = "error";
+          syncConfig.message = err && err.message ? err.message : "Sync failed";
+          saveSyncConfig();
+          if (!silent) toast(`Sync error: ${syncConfig.message}`, "danger");
+        } finally {
+          syncInFlight = false;
+          updateSyncUI();
+        }
+      }
+
+      function scheduleGistPush() {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
+          if (syncConfig.token && syncConfig.gistId && syncConfig.autoSync) {
+            syncWithGist("push", true);
+          }
+        }, 2500);
       }
 
       /* =====================================================================
@@ -1956,9 +2422,13 @@
 
         if (changed) saveState();
         if (notify && refreshedLabels.length) {
-          toast(refreshedLabels.length === 1
+          const msg = refreshedLabels.length === 1
             ? `${refreshedLabels[0]} refreshed to 100%!`
-            : `${refreshedLabels.length} quota pools refreshed to 100%!`);
+            : `${refreshedLabels.length} quota pools refreshed to 100%!`;
+          toast(msg);
+          if (state.notifications && state.notifications.onPoolRefresh) {
+            sendOsNotification("QuotaBurn — Quota Refreshed", msg, "qb-refresh");
+          }
         }
         return changed;
       }
@@ -2107,20 +2577,25 @@
           if (isPoolAwaitingUse(p)) return;
           const target = new Date(p.nextReset);
           if (Number.isNaN(target.getTime())) return;
-          [24, 3].forEach((hb) => {
-            const st = new Date(target.getTime() - hb * 3600000);
+          const isShort = (Number(p.durationHours) || 5) < 24;
+          const offsets = isShort
+            ? [{ minsBefore: 0, label: "Refreshed (100%)" }, { minsBefore: 30, label: "30m to reset" }]
+            : [{ minsBefore: 24 * 60, label: "24h to reset" }, { minsBefore: 3 * 60, label: "3h to reset" }];
+          offsets.forEach(({ minsBefore, label }) => {
+            const st = new Date(target.getTime() - minsBefore * 60000);
+            if (st.getTime() < now.getTime() - 60000) return;
             const en = new Date(st.getTime() + 15 * 60000);
             events.push([
               "BEGIN:VEVENT",
-              `UID:qb-${sub.id}-p${idx}-${hb}h-${Date.now()}@local`,
+              `UID:qb-${sub.id}-p${idx}-${minsBefore}m-${Date.now()}@local`,
               `DTSTAMP:${toIcsDate(now)}`,
               `DTSTART:${toIcsDate(st)}`,
               `DTEND:${toIcsDate(en)}`,
-              `SUMMARY:QuotaBurn: ${sub.name} — ${p.label} (${hb}h to reset)`,
+              `SUMMARY:QuotaBurn: ${sub.name} — ${p.label} (${label})`,
               `DESCRIPTION:${p.usedPct}% used. Resets ${target.toLocaleString()}.`,
               "BEGIN:VALARM",
               "ACTION:DISPLAY",
-              `DESCRIPTION:${sub.name} ${p.label} resets in ${hb}h`,
+              `DESCRIPTION:${sub.name} ${p.label} — ${label}`,
               "TRIGGER:-PT0M",
               "END:VALARM",
               "END:VEVENT"
@@ -2184,6 +2659,9 @@
         } else {
           alertBanner.style.display = "none";
         }
+        updateNotificationUI();
+        updateSyncUI();
+        checkBankedExpiryNotifications();
       }
 
       function renderKPIs() {
@@ -3224,6 +3702,100 @@
         state.theme = e.target.checked ? "light" : "dark"; saveState(); applyChrome();
       });
 
+      // Notification settings events
+      async function enableNotificationsFlow() {
+        if (!("Notification" in window)) {
+          toast("Browser notifications are not supported here — use .ics Calendar Alert instead.", "warn");
+          return false;
+        }
+        let perm = Notification.permission;
+        if (perm === "default") {
+          try { perm = await Notification.requestPermission(); } catch { perm = "denied"; }
+        }
+        if (perm === "granted") {
+          state.notifications.enabled = true;
+          saveState();
+          updateNotificationUI();
+          toast("Browser notifications enabled!");
+          return true;
+        }
+        state.notifications.enabled = false;
+        saveState();
+        updateNotificationUI();
+        toast("Notifications blocked in browser settings.", "warn");
+        return false;
+      }
+
+      document.getElementById("btnNotifRequest").addEventListener("click", enableNotificationsFlow);
+      document.getElementById("notifEnableToggle").addEventListener("change", async (e) => {
+        if (e.target.checked) {
+          const ok = await enableNotificationsFlow();
+          if (!ok) e.target.checked = false;
+        } else {
+          state.notifications.enabled = false;
+          saveState();
+          updateNotificationUI();
+        }
+      });
+      document.getElementById("notifSoundToggle").addEventListener("change", (e) => {
+        state.notifications.sound = e.target.checked; saveState();
+      });
+      document.getElementById("notifPoolToggle").addEventListener("change", (e) => {
+        state.notifications.onPoolRefresh = e.target.checked; saveState();
+      });
+      document.getElementById("notifBankedToggle").addEventListener("change", (e) => {
+        state.notifications.onBankedExpiring = e.target.checked; saveState();
+      });
+      document.getElementById("btnNotifTest").addEventListener("click", async () => {
+        if ("Notification" in window && Notification.permission !== "granted") {
+          await enableNotificationsFlow();
+        }
+        sendOsNotification("QuotaBurn Test Alert", "Quota alerts are working on this device!", "qb-test");
+        toast("Test alert sent!");
+      });
+
+      // GitHub Gist Sync events
+      document.getElementById("btnSyncHeader").addEventListener("click", () => syncWithGist("auto", false));
+      document.getElementById("btnToggleSyncToken").addEventListener("click", (e) => {
+        const inp = document.getElementById("syncTokenInput");
+        const isPw = inp.type === "password";
+        inp.type = isPw ? "text" : "password";
+        e.target.textContent = isPw ? "Hide" : "Show";
+      });
+      document.getElementById("syncAutoToggle").addEventListener("change", (e) => {
+        syncConfig.autoSync = e.target.checked;
+        saveSyncConfig();
+      });
+      document.getElementById("btnSyncConnect").addEventListener("click", () => {
+        syncConfig.token = document.getElementById("syncTokenInput").value.trim();
+        syncConfig.gistId = document.getElementById("syncGistIdInput").value.trim();
+        syncConfig.autoSync = document.getElementById("syncAutoToggle").checked;
+        saveSyncConfig();
+        syncWithGist("auto", false);
+      });
+      document.getElementById("btnSyncPull").addEventListener("click", () => {
+        syncConfig.token = document.getElementById("syncTokenInput").value.trim();
+        syncConfig.gistId = document.getElementById("syncGistIdInput").value.trim();
+        saveSyncConfig();
+        askConfirm("Pull from Private Gist", "Replace local data on this device with the data currently stored in your private Gist?", () => {
+          syncWithGist("pull", false);
+        }, "Pull & Replace");
+      });
+      document.getElementById("btnSyncPush").addEventListener("click", () => {
+        syncConfig.token = document.getElementById("syncTokenInput").value.trim();
+        syncConfig.gistId = document.getElementById("syncGistIdInput").value.trim();
+        saveSyncConfig();
+        syncWithGist("push", false);
+      });
+      document.getElementById("btnSyncDisconnect").addEventListener("click", () => {
+        askConfirm("Disconnect Cloud Sync", "Remove the saved GitHub token and Gist ID from this browser? Your local data and the Gist on GitHub will stay untouched.", () => {
+          clearTimeout(syncDebounceTimer);
+          syncConfig = { token: "", gistId: "", autoSync: true, lastSyncedAt: null, status: "idle", message: "Not connected — local-only mode." };
+          saveSyncConfig();
+          toast("Cloud sync disconnected on this device.");
+        }, "Disconnect");
+      });
+
       document.getElementById("btnDlManifest").addEventListener("click", () => {
         const iconSrc = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E";
         const manifest = {
@@ -3302,8 +3874,16 @@
       handleUrlStartAction();
       setInterval(tick, 1000);
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && (autoRolloverPools(false) || expireBankedCards())) renderAll();
+        if (!document.hidden) {
+          if (autoRolloverPools(false) || expireBankedCards()) renderAll();
+          if (syncConfig.token && syncConfig.gistId && syncConfig.autoSync && Date.now() - lastAutoSyncAttempt > 15000) {
+            syncWithGist("auto", true);
+          }
+        }
       });
+      if (syncConfig.token && syncConfig.gistId && syncConfig.autoSync) {
+        syncWithGist("auto", true);
+      }
       if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
