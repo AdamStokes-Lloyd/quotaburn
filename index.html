@@ -587,6 +587,39 @@
       gap: 8px;
       box-shadow: var(--shadow-sm);
     }
+    .widget-pool-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .widget-pool-row.is-paused {
+      border-color: rgba(168, 85, 247, 0.45);
+      opacity: 0.88;
+    }
+    .cd-set-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .cd-set-row input {
+      width: 56px;
+      min-width: 0;
+      text-align: center;
+      padding: 6px 5px;
+      min-height: 36px;
+    }
+    .cd-unit {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-left: -2px;
+      margin-right: 2px;
+    }
 
     /* Panel Card */
     .panel {
@@ -791,6 +824,10 @@
       box-shadow: var(--shadow-md);
       font-size: 0.83rem;
       font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       animation: fadeIn 0.14s ease;
     }
     .toast.warn { border-color: var(--warning); }
@@ -1699,13 +1736,27 @@
         return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
       }
 
-      function toast(msg, kind = "") {
+      function toast(msg, kind = "", action = null) {
         const w = document.getElementById("toastWrap");
         const el = document.createElement("div");
         el.className = "toast" + (kind ? " " + kind : "");
-        el.textContent = msg;
+        const span = document.createElement("span");
+        span.textContent = msg;
+        el.appendChild(span);
+        if (action && typeof action.onClick === "function") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-xs";
+          btn.style.minHeight = "28px";
+          btn.textContent = action.label || "Undo";
+          btn.addEventListener("click", () => {
+            action.onClick();
+            el.remove();
+          });
+          el.appendChild(btn);
+        }
         w.appendChild(el);
-        setTimeout(() => el.remove(), 3000);
+        setTimeout(() => el.remove(), action ? 6000 : 3000);
       }
 
       function copyText(text) {
@@ -1775,6 +1826,87 @@
         if (pool && pool.awaitingUse && pool.mode === "rolling_from_reset" && clamp(pool.usedPct, 0, 100) > 0) {
           pool.awaitingUse = false;
           pool.nextReset = isoPlusHours(Number(pool.durationHours) || 5);
+        }
+      }
+
+      function shortPoolName(label, durationHours) {
+        const l = String(label || "").trim();
+        const dur = Number(durationHours) || 5;
+        const unit = dur % 24 === 0 ? `${dur / 24}d` : `${dur}h`;
+        if (/^gemini\s*[—-]/i.test(l)) return `Gemini ${unit}`;
+        if (/^antigravity\s*[—-]/i.test(l)) return `Antigravity ${unit}`;
+        if (/rolling window/i.test(l)) return `${unit} Window`;
+        if (/weekly/i.test(l)) return `${unit} Weekly`;
+        return l.length > 22 ? l.slice(0, 21) + "…" : l;
+      }
+
+      function startPoolWindow(sub, pool) {
+        const prev = { awaitingUse: Boolean(pool.awaitingUse), nextReset: pool.nextReset };
+        const dur = Math.max(1, Number(pool.durationHours) || 5);
+        pool.awaitingUse = false;
+        pool.nextReset = isoPlusHours(dur);
+        saveState();
+        renderAll();
+        toast(`${sub.name} · ${shortPoolName(pool.label, dur)} started (${dur}h)`, "", {
+          label: "Undo",
+          onClick: () => {
+            pool.awaitingUse = prev.awaitingUse;
+            pool.nextReset = prev.nextReset;
+            saveState();
+            renderAll();
+            toast("Reverted timer start.");
+          }
+        });
+      }
+
+      function nudgePoolEarlier(sub, pool, mins) {
+        const now = Date.now();
+        const resetMs = new Date(pool.nextReset).getTime();
+        if (Number.isNaN(resetMs)) return;
+        const shifted = Math.max(now + 60000, resetMs - mins * 60000);
+        pool.awaitingUse = false;
+        pool.nextReset = new Date(shifted).toISOString();
+        saveState();
+        renderAll();
+        toast(`${sub.name} · shifted reset ${mins}m earlier.`);
+      }
+
+      function handleUrlStartAction() {
+        const params = new URLSearchParams(window.location.search);
+        const target = (params.get("start") || "").trim();
+        if (!target) return;
+
+        // Clean `start` param from URL immediately so page reload doesn't re-trigger
+        params.delete("start");
+        const cleanQs = params.toString();
+        const cleanUrl = window.location.pathname + (cleanQs ? `?${cleanQs}` : "") + window.location.hash;
+        try { window.history.replaceState({}, "", cleanUrl); } catch {}
+
+        const key = target.toLowerCase();
+        let matchedSub = null;
+        let matchedPool = null;
+        for (const sub of state.subscriptions) {
+          const exact = sub.pools.find((p) => p.id.toLowerCase() === key);
+          if (exact) { matchedSub = sub; matchedPool = exact; break; }
+        }
+        if (!matchedPool) {
+          for (const sub of state.subscriptions) {
+            const p = sub.pools.find((x) =>
+              x.mode === "rolling_from_reset" &&
+              (`${sub.name} ${x.label}`.toLowerCase().includes(key))
+            );
+            if (p) { matchedSub = sub; matchedPool = p; break; }
+          }
+        }
+        if (!matchedSub || !matchedPool) {
+          toast(`No matching rolling pool for "${target}".`, "warn");
+          return;
+        }
+        if (isPoolAwaitingUse(matchedPool)) {
+          startPoolWindow(matchedSub, matchedPool);
+        } else {
+          const msLeft = Math.max(0, new Date(matchedPool.nextReset).getTime() - Date.now());
+          toast(`${matchedSub.name} · ${shortPoolName(matchedPool.label, matchedPool.durationHours)} already running (${fmtCountdown(msLeft)} left).`);
         }
       }
 
@@ -2121,10 +2253,15 @@
                 <input type="number" class="pct-num" min="0" max="100" value="${m.usedPct}" data-act="num-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" aria-label="${esc(p.label)} usage number" />
               </div>
               <div class="flex" style="gap:5px;">
+                ${m.isAwaitingUse ? `<button class="btn btn-xs btn-primary" data-act="start-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Start ${Number(p.durationHours) || 5}h</button>` : ""}
                 <button class="btn btn-xs mono" data-act="delta-pool" data-delta="-10" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">−10%</button>
                 <button class="btn btn-xs mono" data-act="delta-pool" data-delta="10" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">+10%</button>
                 <button class="btn btn-xs mono" data-act="delta-pool" data-delta="25" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">+25%</button>
                 <button class="btn btn-xs" data-act="full-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Full (100%)</button>
+                ${(!m.isAwaitingUse && p.mode === "rolling_from_reset") ? `
+                  <button class="btn btn-xs mono" data-act="nudge-pool" data-mins="15" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" title="Started 15m ago — pull reset 15m earlier">−15m</button>
+                  <button class="btn btn-xs mono" data-act="nudge-pool" data-mins="30" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" title="Started 30m ago — pull reset 30m earlier">−30m</button>
+                ` : ""}
                 <button class="btn btn-xs" data-act="nat-reset" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Natural Reset</button>
               </div>
             </div>
@@ -2186,10 +2323,39 @@
 
       function renderWidgetStack(containerEl) {
         const html = state.subscriptions.map((sub) => {
-          const primary = sub.pools[0];
-          const m = primary ? poolMetrics(sub, primary) : { usedPct: 0, remPct: 100, msLeft: 0 };
           const banked = getActiveBanked(sub);
           const expSoon = banked.some(isCardExpiringSoon);
+          const poolRowsHtml = sub.pools.length ? sub.pools.map((p) => {
+            const m = poolMetrics(sub, p);
+            const showBadge = m.isPaused || m.badgeText === "Urgent Burn" || m.isAwaitingUse;
+            return `
+              <div class="widget-pool-row ${m.isPaused ? "is-paused" : ""}">
+                <div class="flex-between" style="gap:6px;">
+                  <div class="flex" style="gap:5px;">
+                    <span class="small" style="font-weight:700;">${esc(shortPoolName(p.label, p.durationHours))}</span>
+                    ${showBadge ? `<span class="badge ${m.badgeClass}" style="padding:1px 6px; font-size:0.65rem;">${m.badgeText}</span>` : ""}
+                  </div>
+                  <span class="tiny mono"><strong>${m.remPct}% left</strong></span>
+                </div>
+                <div class="bar-track" style="height:7px;">
+                  <div class="bar-fill" style="width:${m.usedPct}%; background:${esc(sub.color)};"></div>
+                  ${m.isAwaitingUse ? "" : `<div class="bar-pace" style="left:${m.elapsedPct}%;"></div>`}
+                </div>
+                <div class="flex-between" style="gap:6px;">
+                  <span class="tiny mono sec" data-cd="${esc(sub.id)}:${esc(p.id)}">${fmtPoolCountdown(p)}</span>
+                  <div class="flex" style="gap:4px;">
+                    ${m.isAwaitingUse
+                      ? `<button class="btn btn-xs btn-primary" data-act="start-pool" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">Start ${Number(p.durationHours) || 5}h</button>`
+                      : `
+                        <button class="btn btn-xs mono" data-act="delta-pool" data-delta="10" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}">+10%</button>
+                        ${p.mode === "rolling_from_reset" ? `<button class="btn btn-xs mono" data-act="nudge-pool" data-mins="15" data-sub="${esc(sub.id)}" data-pool="${esc(p.id)}" title="Started 15m ago">−15m</button>` : ""}
+                      `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("") : `<div class="small muted">No pools</div>`;
+
           return `
             <div class="widget-card" style="--card-accent:${esc(sub.color)};">
               <div class="flex-between">
@@ -2197,24 +2363,13 @@
                   <span class="sub-avatar" style="width:26px; height:26px; font-size:0.72rem; border-radius:7px;">${esc(sub.tag || sub.name.slice(0, 2))}</span>
                   <strong style="font-size:0.95rem;">${esc(sub.name)}</strong>
                 </div>
-                <span class="badge ${expSoon ? "badge-warn" : "badge-banked"}">${banked.length} banked</span>
-              </div>
-              ${primary ? `
-                <div class="flex-between small mono">
-                  <span data-cd="${esc(sub.id)}:${esc(primary.id)}">${fmtPoolCountdown(primary)}</span>
-                  <span><strong>${m.remPct}% left</strong></span>
-                </div>
-                <div class="bar-track" style="height:8px;">
-                  <div class="bar-fill" style="width:${m.usedPct}%; background:${esc(sub.color)};"></div>
-                </div>
-              ` : `<div class="small muted">No pools</div>`}
-              <div class="flex-between">
                 <div class="flex" style="gap:5px;">
-                  ${primary ? `<button class="btn btn-xs mono" data-act="delta-pool" data-delta="10" data-sub="${esc(sub.id)}" data-pool="${esc(primary.id)}">+10%</button>` : ""}
+                  ${banked.length ? `<span class="badge ${expSoon ? "badge-warn" : "badge-banked"}">${banked.length} banked</span>` : ""}
                   <button class="btn btn-xs btn-warning" data-act="global-reset" data-sub="${esc(sub.id)}">Global</button>
+                  <button class="btn btn-xs" data-act="edit-plan" data-sub="${esc(sub.id)}">Edit</button>
                 </div>
-                <button class="btn btn-xs" data-act="edit-plan" data-sub="${esc(sub.id)}">Edit</button>
               </div>
+              ${poolRowsHtml}
             </div>
           `;
         }).join("");
@@ -2447,6 +2602,15 @@
                 <label>Next Reset Date/Time</label>
                 <input type="datetime-local" class="input mono" data-pi="${i}" data-pk="nextResetLocal" value="${toLocalInput(p.nextReset)}" />
               </div>
+              <div class="field" style="grid-column:1 / -1;">
+                <label>Quick Set — Resets In (matches provider countdown)</label>
+                <div class="cd-set-row">
+                  <input type="number" class="input mono" min="0" max="90" placeholder="0" data-cd-d="${i}" aria-label="Days until reset" /><span class="cd-unit">d</span>
+                  <input type="number" class="input mono" min="0" max="23" placeholder="${p.durationHours < 24 ? "3" : "0"}" data-cd-h="${i}" aria-label="Hours until reset" /><span class="cd-unit">h</span>
+                  <input type="number" class="input mono" min="0" max="59" placeholder="${p.durationHours < 24 ? "40" : "0"}" data-cd-m="${i}" aria-label="Minutes until reset" /><span class="cd-unit">m</span>
+                  <button type="button" class="btn btn-sm" data-p-cd-apply="${i}">Apply</button>
+                </div>
+              </div>
               <div class="field">
                 <label>Current Used %</label>
                 <input type="number" class="input mono" min="0" max="100" data-pi="${i}" data-pk="usedPct" value="${p.usedPct}" />
@@ -2662,7 +2826,11 @@
         else if (act === "bank-add") openBankAddModal(sub.id);
         else if (act === "bank-use") openBankUseModal(sub.id);
         else if (act === "ics") exportSubIcs(sub);
-        else if (act === "delta-pool" && pool) {
+        else if (act === "start-pool" && pool) {
+          startPoolWindow(sub, pool);
+        } else if (act === "nudge-pool" && pool) {
+          nudgePoolEarlier(sub, pool, Number(el.dataset.mins) || 15);
+        } else if (act === "delta-pool" && pool) {
           pool.usedPct = clamp(pool.usedPct + Number(el.dataset.delta), 0, 100);
           startRollingPoolIfNeeded(pool);
           saveState(); renderAll();
@@ -2740,6 +2908,24 @@
           tempModalPools[Number(i)].nextReset = isoPlusHours(Number(h));
           tempModalPools[Number(i)].awaitingUse = false;
           renderModalPools();
+          return;
+        }
+        const cdBtn = e.target.closest("[data-p-cd-apply]");
+        if (cdBtn) {
+          const i = Number(cdBtn.dataset.pCdApply);
+          const box = document.getElementById("pmPoolsList");
+          const d = Math.max(0, Number(box.querySelector(`[data-cd-d="${i}"]`)?.value) || 0);
+          const h = Math.max(0, Number(box.querySelector(`[data-cd-h="${i}"]`)?.value) || 0);
+          const m = Math.max(0, Number(box.querySelector(`[data-cd-m="${i}"]`)?.value) || 0);
+          const totalMins = (d * 24 + h) * 60 + m;
+          if (totalMins <= 0) {
+            toast("Enter at least 1 minute to apply.", "warn");
+            return;
+          }
+          tempModalPools[i].nextReset = new Date(Date.now() + totalMins * 60000).toISOString();
+          tempModalPools[i].awaitingUse = false;
+          renderModalPools();
+          toast(`Reset set to ${d ? d + "d " : ""}${h ? h + "h " : ""}${m ? m + "m" : ""}`.trim() + " from now.");
           return;
         }
         const rBtn = e.target.closest("[data-p-rem]");
@@ -3039,14 +3225,22 @@
       });
 
       document.getElementById("btnDlManifest").addEventListener("click", () => {
+        const iconSrc = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E";
         const manifest = {
           name: "QuotaBurn — AI Quota Tracker",
           short_name: "QuotaBurn",
-          start_url: "./quotaburn.html?view=widget",
+          start_url: "./?view=widget",
+          scope: "./",
           display: "standalone",
           background_color: "#080c14",
           theme_color: "#0b101b",
-          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b101b'/%3E%3Cpath d='M96 30c6 27 30 39 39 63a45 45 0 1 1-78 0c9-24 33-36 39-63Z' fill='%234f8cff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" }]
+          icons: [{ src: iconSrc, sizes: "192x192", type: "image/svg+xml" }],
+          shortcuts: [
+            { name: "Start Claude 5h", short_name: "Claude 5h", url: "./?view=widget&start=p-cld-5h", icons: [{ src: iconSrc, sizes: "192x192", type: "image/svg+xml" }] },
+            { name: "Start ChatGPT 5h", short_name: "ChatGPT 5h", url: "./?view=widget&start=p-gpt-5h", icons: [{ src: iconSrc, sizes: "192x192", type: "image/svg+xml" }] },
+            { name: "Start Gemini 5h", short_name: "Gemini 5h", url: "./?view=widget&start=p-gem-5h", icons: [{ src: iconSrc, sizes: "192x192", type: "image/svg+xml" }] },
+            { name: "Start Antigravity 5h", short_name: "Antigravity 5h", url: "./?view=widget&start=p-ag-5h", icons: [{ src: iconSrc, sizes: "192x192", type: "image/svg+xml" }] }
+          ]
         };
         downloadFile("manifest.json", JSON.stringify(manifest, null, 2), "application/manifest+json");
         toast("Downloaded manifest.json");
@@ -3105,6 +3299,7 @@
          INIT
          ===================================================================== */
       renderAll();
+      handleUrlStartAction();
       setInterval(tick, 1000);
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && (autoRolloverPools(false) || expireBankedCards())) renderAll();

@@ -12,5 +12,59 @@
       "sizes": "192x192",
       "type": "image/svg+xml"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start Claude 5h",
+      "short_name": "Claude 5h",
+      "description": "Start Claude's 5-hour rolling window",
+      "url": "./?view=widget&start=p-cld-5h",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23d97757'/%3E%3Ctext x='96' y='118' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='76' font-weight='800'%3ECL%3C/text%3E%3C/svg%3E",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Start ChatGPT 5h",
+      "short_name": "ChatGPT 5h",
+      "description": "Start ChatGPT's 5-hour rolling window",
+      "url": "./?view=widget&start=p-gpt-5h",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%2310a37f'/%3E%3Ctext x='96' y='120' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='86' font-weight='800'%3EC%3C/text%3E%3C/svg%3E",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Start Gemini 5h",
+      "short_name": "Gemini 5h",
+      "description": "Start Gemini's 5-hour rolling window",
+      "url": "./?view=widget&start=p-gem-5h",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f8cff'/%3E%3Ctext x='96' y='120' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='86' font-weight='800'%3EG%3C/text%3E%3C/svg%3E",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Start Antigravity 5h",
+      "short_name": "Antigravity 5h",
+      "description": "Start Antigravity's 5-hour rolling window",
+      "url": "./?view=widget&start=p-ag-5h",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23a855f7'/%3E%3Ctext x='96' y='118' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='72' font-weight='800'%3EAG%3C/text%3E%3C/svg%3E",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
   ]
 }
